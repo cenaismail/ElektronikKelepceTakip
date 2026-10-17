@@ -7,5 +7,24 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-
+	
+  <ItemGroup>
+    <Folder Include="Forms\" />
+  </ItemGroup>
+	<ItemGroup>
+		<Compile Remove="ElektronikKelepceTakip.Core\**" />
+		<Compile Remove="ElektronikKelepceTakip.Data\**" />
+		<Compile Remove="ElektronikKelepceTakip.Services\**" />
+		<EmbeddedResource Remove="ElektronikKelepceTakip.Core\**" />
+		<EmbeddedResource Remove="ElektronikKelepceTakip.Data\**" />
+		<EmbeddedResource Remove="ElektronikKelepceTakip.Services\**" />
+		<None Remove="ElektronikKelepceTakip.Core\**" />
+		<None Remove="ElektronikKelepceTakip.Data\**" />
+		<None Remove="ElektronikKelepceTakip.Services\**" />
+	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="ElektronikKelepceTakip.Core\ElektronikKelepceTakip.Core.csproj" />
+	  <ProjectReference Include="ElektronikKelepceTakip.Data\ElektronikKelepceTakip.Data.csproj" />
+	  <ProjectReference Include="ElektronikKelepceTakip.Services\ElektronikKelepceTakip.Services.csproj" />
+	</ItemGroup>
 </Project>
