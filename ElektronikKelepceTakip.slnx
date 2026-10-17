@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Çözüm Öğeleri/">
+    <File Path="README.md" />
+  </Folder>
   <Project Path="ElektronikKelepceTakip.Core/ElektronikKelepceTakip.Core.csproj" Id="5c54f8c6-2e5e-4869-a46a-af8c775f2b05" />
   <Project Path="ElektronikKelepceTakip.csproj" />
   <Project Path="ElektronikKelepceTakip.Data/ElektronikKelepceTakip.Data.csproj" Id="a4cb669b-1c48-4e2a-969f-387f6ddb8fd2" />
