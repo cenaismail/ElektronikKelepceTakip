@@ -2,6 +2,10 @@
 {
     public enum AlarmType
     {
+        VictimApproach,
+        VictimProximityViolation,
+        // Mağdur panik butonuna bastı
+        PanicButton,
         LowBattery,
         ZoneApproach,
         ZoneViolation,
