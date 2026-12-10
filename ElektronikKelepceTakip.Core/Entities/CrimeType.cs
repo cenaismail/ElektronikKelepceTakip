@@ -8,5 +8,7 @@
 
         // Bu suç türündeki izlenen kişiler (bire-çok ilişki)
         public List<MonitoredPerson> MonitoredPersons { get; set; } = new();
+
+        public List<ZoneCrimeRule> ZoneCrimeRules { get; set; } = new();
     }
 }
