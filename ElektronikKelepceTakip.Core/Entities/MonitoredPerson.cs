@@ -52,6 +52,9 @@ namespace ElektronikKelepceTakip.Core.Entities
         public int CrimeTypeId { get; set; }
         public CrimeType CrimeType { get; set; } = null!;
 
+        // Bu kişi hakkındaki tedbir kararları
+        public List<ProtectionOrder> ProtectionOrders { get; set; } = new();
+
         // Hesaplanan property, veritabanına kaydedilmez
         public string FullName => $"{FirstName} {LastName}";
     }
