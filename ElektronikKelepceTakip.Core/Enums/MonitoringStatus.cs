@@ -1,6 +1,6 @@
 ﻿namespace ElektronikKelepceTakip.Core.Enums
 {
-    public enum ConvictStatus
+    public enum MonitoringStatus
     {
         // Birimimiz tarafından aktif olarak takip ediliyor
         Active,
