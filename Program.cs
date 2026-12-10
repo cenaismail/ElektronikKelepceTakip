@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace ElektronikKelepceTakip
 {
     internal static class Program
@@ -11,6 +13,12 @@ namespace ElektronikKelepceTakip
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
+
+            // Veritabanı yoksa oluştur, varsa eksik migration'ları uygula
+            using (var db = new ElektronikKelepceTakip.Data.AppDbContext())
+            {
+                db.Database.Migrate();
+            }
             Application.Run(new Form1());
         }
     }
