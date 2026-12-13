@@ -2,6 +2,7 @@
 using ElektronikKelepceTakip.Core.Enums;
 using ElektronikKelepceTakip.Core.Security;
 using ElektronikKelepceTakip.Data;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace ElektronikKelepceTakip.Services.Auth
 {
@@ -45,6 +46,13 @@ namespace ElektronikKelepceTakip.Services.Auth
             db.SaveChanges();
 
             return new LoginResult(true, officer, string.Empty);
+        }
+
+        public void Logout(Officer officer)
+        {
+            using var db = new AppDbContext();
+            db.LogEntries.Add(new LogEntry { Type = LogType.Logout, OfficerId = officer.Id, Note = "Sistemden çıkış yapıldı." });
+            db.SaveChanges();
         }
     }
 }
