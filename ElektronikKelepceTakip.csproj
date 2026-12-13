@@ -7,10 +7,6 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-	
-  <ItemGroup>
-    <Folder Include="Forms\" />
-  </ItemGroup>
 	<ItemGroup>
 		<Compile Remove="ElektronikKelepceTakip.Core\**" />
 		<Compile Remove="ElektronikKelepceTakip.Data\**" />

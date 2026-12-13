@@ -22,6 +22,13 @@ namespace ElektronikKelepceTakip
             }
             // Tüm uygulama için DevExpress teması: WXI, koyu palet
             DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle("WXI", "Darkness");
+            // Önce giriş ekranı. Giriş başarısızsa ya da pencere kapatılırsa uygulama kapanır.
+            using (var login = new ElektronikKelepceTakip.Forms.LoginForm())
+            {
+                if (login.ShowDialog() != DialogResult.OK)
+                    return;
+            }
+
             Application.Run(new Form1());
         }
     }
