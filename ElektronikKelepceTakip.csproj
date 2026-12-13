@@ -23,6 +23,7 @@
 		<None Remove="ElektronikKelepceTakip.Services\**" />
 	</ItemGroup>
 	<ItemGroup>
+	  <PackageReference Include="DevExpress.Win.Design" Version="26.1.5" />
 	  <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
 	    <PrivateAssets>all</PrivateAssets>
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -20,6 +20,8 @@ namespace ElektronikKelepceTakip
                 db.Database.Migrate();
                 ElektronikKelepceTakip.Data.DbSeeder.Seed(db);
             }
+            // Tüm uygulama için DevExpress teması: WXI, koyu palet
+            DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle("WXI", "Darkness");
             Application.Run(new Form1());
         }
     }
