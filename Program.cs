@@ -18,6 +18,7 @@ namespace ElektronikKelepceTakip
             using (var db = new ElektronikKelepceTakip.Data.AppDbContext())
             {
                 db.Database.Migrate();
+                ElektronikKelepceTakip.Data.DbSeeder.Seed(db);
             }
             Application.Run(new Form1());
         }
