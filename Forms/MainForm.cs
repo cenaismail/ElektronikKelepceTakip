@@ -4,13 +4,17 @@ using DevExpress.XtraEditors.Controls;
 using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Forms.Pages;
 using ElektronikKelepceTakip.Helpers;
+using ElektronikKelepceTakip.Services.Alarms;
 using ElektronikKelepceTakip.Services.Auth;
+using ElektronikKelepceTakip.Services.Notifications;
+using ElektronikKelepceTakip.Services.Simulation;
 
 namespace ElektronikKelepceTakip.Forms
 {
     public class MainForm : XtraForm
     {
         private readonly Officer _officer;
+        private readonly SimulationService _simulation;
         private readonly PanelControl _content;
         private LabelControl _pageTitle = null!;
         private AccordionControl _accordion = null!;
@@ -29,7 +33,9 @@ namespace ElektronikKelepceTakip.Forms
             Size = new Size(1280, 800);
             MinimumSize = new Size(1100, 700);
             WindowState = FormWindowState.Maximized;
-
+            // Simülasyon tüm uygulama için tek: harita, alarm listesi, kayıtlar hepsi bunu kullanacak
+            _simulation = new SimulationService(AlarmEngine.CreateDefault(), new SimulatedSmsService());
+            _simulation.Load();
             _content = CreatePanel(this, DockStyle.Fill, AppColors.PageBack);
             var topBar = BuildTopBar();
             var sidebar = BuildSidebar(out var firstElement);
@@ -39,7 +45,11 @@ namespace ElektronikKelepceTakip.Forms
             _content.BringToFront();
 
             Load += (s, e) => Navigate(firstElement);
-            FormClosed += (s, e) => LogLogout();
+            FormClosed += (s, e) =>
+            {
+                _simulation.SaveState();
+                LogLogout();
+            };
         }
 
         // ---------- Sol menü ----------
@@ -81,7 +91,7 @@ namespace ElektronikKelepceTakip.Forms
             sidebar.Controls.Add(accordion);
             accordion.BringToFront();
             _accordion = accordion;
-            firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new PlaceholderPage("Canlı harita"));
+            firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new LiveMapPage(_simulation));
             AddMenuItem(accordion, "İzlenenler", IconFactory.People, () => new PlaceholderPage("İzlenenler"));
             AddMenuItem(accordion, "Mağdurlar", IconFactory.HeartFill, () => new PlaceholderPage("Mağdurlar"));
             AddMenuItem(accordion, "Tedbir kararları", IconFactory.Document, () => new PlaceholderPage("Tedbir kararları"));
