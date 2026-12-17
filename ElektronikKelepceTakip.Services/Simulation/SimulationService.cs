@@ -13,7 +13,7 @@ namespace ElektronikKelepceTakip.Services.Simulation
         private const float VictimSpeed = 0.6f;        // Mağdur daha yavaş, daha az hareketli
         private const float EdgeMargin = 120f;         // Rastgele yürüyüşte kenara bu kadar yaklaşınca geri dön
         private const float StopNearVictim = 30f;      // Yaklaşma senaryosunda mağdura bu kadar kala dur
-        private const int BatteryDrainSeconds = 60;    // Her 60 simülasyon saniyesinde pil %1 azalır
+        private const int BatteryDrainSeconds = 600;   // Her 600 simülasyon saniyesinde (demo hızında 1 dakikada) pil %1 azalır
 
         private readonly AlarmEngine _alarmEngine;
         private readonly INotificationService _notifications;
@@ -59,7 +59,7 @@ namespace ElektronikKelepceTakip.Services.Simulation
 
             People = db.MonitoredPersons
                 .Include(p => p.CrimeType)
-                .Where(p => p.Status == MonitoringStatus.Active)
+                .Where(p => p.Status != MonitoringStatus.Completed)   // Devredilenler de yüklensin (haritada soluk görünür)
                 .ToList();
             Victims = db.Victims.ToList();
 
@@ -95,7 +95,8 @@ namespace ElektronikKelepceTakip.Services.Simulation
                         .SetProperty(x => x.X, p.X)
                         .SetProperty(x => x.Y, p.Y)
                         .SetProperty(x => x.BatteryLevel, p.BatteryLevel)
-                        .SetProperty(x => x.IsTampered, p.IsTampered));
+                        .SetProperty(x => x.IsTampered, p.IsTampered)
+                        .SetProperty(x => x.Status, p.Status));
                 }
 
                 foreach (var v in Victims)
@@ -119,7 +120,7 @@ namespace ElektronikKelepceTakip.Services.Simulation
             float seconds = realSeconds * SpeedMultiplier;
             Context.Now = DateTime.Now;
 
-            foreach (var person in People)
+            foreach (var person in People.Where(p => p.Status == MonitoringStatus.Active))
                 MovePerson(person, seconds);
 
             foreach (var victim in Victims)
@@ -215,6 +216,93 @@ namespace ElektronikKelepceTakip.Services.Simulation
             _approachTargets.Remove(personId);
             _leavingArea.Remove(personId);
         }
+
+        // Sunumdan önce ya da ortalık karışınca: her şeyi başlangıç durumuna döndürür
+        public void ResetDemo()
+        {
+            _approachTargets.Clear();
+            _leavingArea.Clear();
+            _signalLost.Clear();
+            foreach (var alarm in _manualAlarms.ToList())
+                ResolveManualAlarm(alarm);
+
+            foreach (var person in People)
+            {
+                person.BatteryLevel = _random.Next(70, 101);
+                person.IsTampered = false;
+                person.Status = MonitoringStatus.Active;   // Devredilenler geri gelsin
+                person.LastSignalTime = DateTime.Now;
+                PlaceSafely(person);
+            }
+
+            _batteryTimer = 0;
+            Context.Now = DateTime.Now;
+            _alarmEngine.Evaluate(People, Context);   // Artık geçerli olmayan alarmlar kapanır
+            SaveState();
+            Ticked?.Invoke();
+        }
+
+        // Kişiyi mağdurlarından ve yasaklı bölgelerden uzak, rastgele bir noktaya yerleştirir
+        private void PlaceSafely(MonitoredPerson person)
+        {
+            for (int attempt = 0; attempt < 100; attempt++)
+            {
+                float x = EdgeMargin + (float)_random.NextDouble() * (Context.AreaWidth - 2 * EdgeMargin);
+                float y = EdgeMargin + (float)_random.NextDouble() * (Context.AreaHeight - 2 * EdgeMargin);
+
+                bool farFromVictims = Context.ProtectionOrders
+                    .Where(o => o.MonitoredPersonId == person.Id)
+                    .All(o => MathF.Sqrt((x - o.Victim.X) * (x - o.Victim.X) + (y - o.Victim.Y) * (y - o.Victim.Y)) > o.MinDistanceMeters * 2.5f);
+                bool farFromZones = Context.Zones.All(z => z.DistanceFrom(x, y) > 150);
+
+                if (farFromVictims && farFromZones)
+                {
+                    person.X = x;
+                    person.Y = y;
+                    return;
+                }
+            }
+        }
+
+        // Sorumluluk alanından çıkan kişinin takibi komşu birime devredilir
+        public void TransferPerson(int personId)
+        {
+            var person = People.First(p => p.Id == personId);
+            person.Status = MonitoringStatus.Transferred;
+            StopScenario(personId);
+
+            try
+            {
+                using var db = new AppDbContext();
+                db.MonitoredPersons.Where(x => x.Id == personId)
+                    .ExecuteUpdate(s => s.SetProperty(x => x.Status, MonitoringStatus.Transferred));
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"Devir kaydedilemedi: {ex.Message}");
+            }
+
+            // Alarm motoru sadece aktif kişilere bakar: devredilen kişinin alarmları kapanır
+            Context.Now = DateTime.Now;
+            _alarmEngine.Evaluate(People, Context);
+            Ticked?.Invoke();
+        }
+
+        // Kişinin çıktığı kenara göre devredilecek komşu birim
+        public string GetNeighborUnit(int personId)
+        {
+            var person = People.First(p => p.Id == personId);
+            float left = person.X, top = person.Y;
+            float right = Context.AreaWidth - person.X, bottom = Context.AreaHeight - person.Y;
+            float min = new[] { left, top, right, bottom }.Min();
+
+            if (min == left) return "Batı İlçe Emniyet Müdürlüğü";
+            if (min == right) return "Doğu İlçe Emniyet Müdürlüğü";
+            if (min == top) return "Kuzey İlçe Emniyet Müdürlüğü";
+            return "Güney İlçe Emniyet Müdürlüğü";
+        }
+
+        public bool IsSignalLost(int personId) => _signalLost.Contains(personId);
 
         public void SetSignalLost(int personId, bool lost)
         {

@@ -16,6 +16,7 @@
         public static readonly Color AccentSoft = Color.FromArgb(181, 212, 244);
         public static readonly Color Success = Color.FromArgb(151, 196, 89);
         public static readonly Color Warning = Color.FromArgb(239, 159, 39);
+        public static readonly Color Info = Color.FromArgb(230, 200, 60);
         public static readonly Color Critical = Color.FromArgb(226, 75, 74);
         public static readonly Color Victim = Color.FromArgb(175, 169, 236);
     }

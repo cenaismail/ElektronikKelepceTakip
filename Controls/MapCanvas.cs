@@ -201,7 +201,8 @@ namespace ElektronikKelepceTakip.Controls
             {
                 var p = ToScreen(person.X, person.Y);
                 worstAlarms.TryGetValue(person.Id, out var worst);
-                var color = GetPersonColor(worst);
+                bool transferred = person.Status == MonitoringStatus.Transferred;
+                var color = transferred ? Color.FromArgb(90, SignalLostGray) : GetPersonColor(worst);
 
                 // Kritik durumda yanıp sönen hale
                 if (worst?.Severity == AlarmSeverity.Critical && _blinkOn)
@@ -218,7 +219,8 @@ namespace ElektronikKelepceTakip.Controls
                 }
 
                 FillDot(g, p, PersonRadius, color);
-                DrawCenteredText(g, $"{person.FirstName} {person.LastName[0]}.", AppColors.SecondaryText,
+                string label = $"{person.FirstName} {person.LastName[0]}." + (transferred ? " · devredildi" : "");
+                DrawCenteredText(g, label, transferred ? AppColors.MutedText : AppColors.SecondaryText,
                     new PointF(p.X, p.Y + 16));
             }
         }
@@ -258,6 +260,17 @@ namespace ElektronikKelepceTakip.Controls
         // =====================================================================
         // Yardımcılar
         // =====================================================================
+        // Bir kişinin haritadaki ekran konumu (alarm listesinden kart açmak için)
+        public Point? GetScreenPosition(int personId)
+        {
+            var person = _simulation?.People.FirstOrDefault(p => p.Id == personId);
+            if (person == null)
+                return null;
+
+            UpdateTransform();
+            return Point.Round(ToScreen(person.X, person.Y));
+        }
+
         private void UpdateTransform()
         {
             var ctx = _simulation!.Context;
@@ -291,8 +304,14 @@ namespace ElektronikKelepceTakip.Controls
         private void DrawCenteredText(Graphics g, string text, Color color, PointF center)
         {
             var size = g.MeasureString(text, _smallFont);
+            var rect = new RectangleF(center.X - size.Width / 2, center.Y - size.Height / 2, size.Width, size.Height);
+
+            // Yazılar üst üste binince okunabilsin diye arkasında yarı saydam koyu zemin
+            using (var back = new SolidBrush(Color.FromArgb(170, 22, 24, 29)))
+                g.FillRectangle(back, rect.X - 2, rect.Y, rect.Width + 4, rect.Height);
+
             using var brush = new SolidBrush(color);
-            g.DrawString(text, _smallFont, brush, center.X - size.Width / 2, center.Y - size.Height / 2);
+            g.DrawString(text, _smallFont, brush, rect.X, rect.Y);
         }
 
         protected override void Dispose(bool disposing)

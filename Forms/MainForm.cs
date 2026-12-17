@@ -1,7 +1,9 @@
 ﻿using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
+using ElektronikKelepceTakip.Controls;
 using ElektronikKelepceTakip.Core.Entities;
+using ElektronikKelepceTakip.Core.Enums;
 using ElektronikKelepceTakip.Forms.Pages;
 using ElektronikKelepceTakip.Helpers;
 using ElektronikKelepceTakip.Services.Alarms;
@@ -15,6 +17,7 @@ namespace ElektronikKelepceTakip.Forms
     {
         private readonly Officer _officer;
         private readonly SimulationService _simulation;
+        private readonly SimulatedSmsService _sms;
         private readonly PanelControl _content;
         private LabelControl _pageTitle = null!;
         private AccordionControl _accordion = null!;
@@ -34,7 +37,9 @@ namespace ElektronikKelepceTakip.Forms
             MinimumSize = new Size(1100, 700);
             WindowState = FormWindowState.Maximized;
             // Simülasyon tüm uygulama için tek: harita, alarm listesi, kayıtlar hepsi bunu kullanacak
-            _simulation = new SimulationService(AlarmEngine.CreateDefault(), new SimulatedSmsService());
+            _sms = new SimulatedSmsService();
+            _simulation = new SimulationService(AlarmEngine.CreateDefault(), _sms);
+            _simulation.AlarmRaised += ShowAlarmToast;
             _simulation.Load();
             _content = CreatePanel(this, DockStyle.Fill, AppColors.PageBack);
             var topBar = BuildTopBar();
@@ -91,7 +96,7 @@ namespace ElektronikKelepceTakip.Forms
             sidebar.Controls.Add(accordion);
             accordion.BringToFront();
             _accordion = accordion;
-            firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new LiveMapPage(_simulation));
+            firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new LiveMapPage(_simulation, _sms, _officer));
             AddMenuItem(accordion, "İzlenenler", IconFactory.People, () => new PlaceholderPage("İzlenenler"));
             AddMenuItem(accordion, "Mağdurlar", IconFactory.HeartFill, () => new PlaceholderPage("Mağdurlar"));
             AddMenuItem(accordion, "Tedbir kararları", IconFactory.Document, () => new PlaceholderPage("Tedbir kararları"));
@@ -163,6 +168,18 @@ namespace ElektronikKelepceTakip.Forms
             page.BringToFront();
             _pageTitle.Text = page.Title;   // Çok biçimlilik: her sayfa kendi başlığını verir
             page.OnPageShown();
+        }
+
+        // Uyarı ve kritik alarmlarda ekranın köşesinde bildirim, kritiklerde ses
+        private void ShowAlarmToast(Alarm alarm)
+        {
+            if (alarm.Severity < AlarmSeverity.Warning)
+                return;
+
+            ToastForm.ShowToast(this, DisplayText.Of(alarm.Type), alarm.Message, DisplayText.ColorOf(alarm.Severity));
+
+            if (alarm.Severity == AlarmSeverity.Critical)
+                AlarmSound.Play();
         }
 
         private void LogLogout()
