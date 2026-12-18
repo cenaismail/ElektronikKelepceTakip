@@ -2,7 +2,9 @@
 using System.Drawing.Text;
 using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Core.Enums;
+using ElektronikKelepceTakip.Forms;
 using ElektronikKelepceTakip.Helpers;
+using ElektronikKelepceTakip.Services.AI;
 using ElektronikKelepceTakip.Services.Intervention;
 using ElektronikKelepceTakip.Services.Simulation;
 
@@ -25,6 +27,7 @@ namespace ElektronikKelepceTakip.Controls
         private readonly SimulationService _simulation;
         private readonly InterventionService _intervention;
         private readonly Officer _officer;
+        private readonly IRiskAssessmentService _riskService;
 
         private MonitoredPerson? _person;
 
@@ -54,11 +57,12 @@ namespace ElektronikKelepceTakip.Controls
         // Kart kapatılınca (harita seçimi kaldırsın)
         public event Action? CardClosed;
 
-        public PersonCard(SimulationService simulation, InterventionService intervention, Officer officer)
+        public PersonCard(SimulationService simulation, InterventionService intervention, Officer officer, IRiskAssessmentService riskService)
         {
             _simulation = simulation;
             _intervention = intervention;
             _officer = officer;
+            _riskService = riskService;
 
             Size = new Size(CardWidth, CardHeight);
             BackColor = AppColors.CardBack;
@@ -107,9 +111,8 @@ namespace ElektronikKelepceTakip.Controls
             // Sadece kişi sorumluluk alanının dışındayken aktif
             _btnTransfer = AddButton("Komşu birime devret", new Rectangle(M, 308, InnerWidth, 32), primary: false, TransferPerson);
 
-            // Yapay zekâ özelliği sonraki adımda bağlanacak
-            var btnRisk = AddButton("Risk değerlendirmesi (yakında)", new Rectangle(M, 348, InnerWidth, 32), primary: false, () => { });
-            btnRisk.Enabled = false;
+            // Yapay zekâ destekli risk değerlendirmesi
+            AddButton("✦  Risk değerlendirmesi (yapay zekâ)", new Rectangle(M, 348, InnerWidth, 32), primary: false, OpenRiskAssessment);
 
             _lblLastAction = AddLabel("", new Rectangle(M, 386, InnerWidth, 18), 8.5f, AppColors.Success);
 
@@ -298,6 +301,29 @@ namespace ElektronikKelepceTakip.Controls
             RecordAction(LogType.Transfer, $"{_person.FullName} takibi {unit} birimine devredildi.");
             _simulation.TransferPerson(_person.Id);
             RefreshData();
+        }
+
+        private void OpenRiskAssessment()
+        {
+            if (_person == null)
+                return;
+
+            var person = _person;
+            try
+            {
+                // Puanı kod hesaplar, pencere açılınca yapay zekâ yorumlar
+                var profile = new RiskProfileBuilder().Build(person, ActiveOrder(), _simulation.ActiveAlarms);
+
+                using var form = new RiskAssessmentForm(person.FullName, profile, _riskService, source =>
+                    _intervention.Record(_officer, LogType.RiskAssessed, person.Id, null,
+                        $"Risk değerlendirmesi: {profile.Score}/100 · {source}"));
+
+                form.ShowDialog(FindForm());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Risk değerlendirmesi açılamadı:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void ShowDemoNote(string text)

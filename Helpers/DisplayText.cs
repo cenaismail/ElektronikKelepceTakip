@@ -40,6 +40,7 @@ namespace ElektronikKelepceTakip.Helpers
             LogType.PersonCalled => "Kişi arandı",
             LogType.PersonWarned => "İkaz edildi",
             LogType.Transfer => "Devir",
+            LogType.RiskAssessed => "Risk değerlendirmesi",
             _ => type.ToString()
         };
 

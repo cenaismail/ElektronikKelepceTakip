@@ -2,6 +2,7 @@
 using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Core.Enums;
 using ElektronikKelepceTakip.Helpers;
+using ElektronikKelepceTakip.Services.AI;
 using ElektronikKelepceTakip.Services.Intervention;
 using ElektronikKelepceTakip.Services.Notifications;
 using ElektronikKelepceTakip.Services.Simulation;
@@ -21,7 +22,7 @@ namespace ElektronikKelepceTakip.Forms.Pages
 
         public override string Title => "Canlı harita";
 
-        public LiveMapPage(SimulationService simulation, SimulatedSmsService sms, Officer officer)
+        public LiveMapPage(SimulationService simulation, SimulatedSmsService sms, Officer officer, IRiskAssessmentService riskService)
         {
             _simulation = simulation;
             _map.Attach(simulation);
@@ -87,7 +88,7 @@ namespace ElektronikKelepceTakip.Forms.Pages
             var mapHolder = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 0, 16, 24), BackColor = AppColors.PageBack };
             mapHolder.Controls.Add(_map);
 
-            _card = new PersonCard(simulation, new InterventionService(), officer) { Visible = false };
+            _card = new PersonCard(simulation, new InterventionService(), officer, riskService) { Visible = false };
             mapHolder.Controls.Add(_card);
             _card.BringToFront();   // Kart haritanın üstünde dursun
             _card.CardClosed += () =>

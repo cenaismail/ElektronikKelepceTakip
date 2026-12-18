@@ -10,6 +10,8 @@
         VictimSmsSent,
         PersonCalled,
         PersonWarned,
-        Transfer
+        Transfer,
+        // Yapay zekâ destekli risk değerlendirmesi yapıldı
+        RiskAssessed
     }
 }

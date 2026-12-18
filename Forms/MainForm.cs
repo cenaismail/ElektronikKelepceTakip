@@ -6,6 +6,7 @@ using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Core.Enums;
 using ElektronikKelepceTakip.Forms.Pages;
 using ElektronikKelepceTakip.Helpers;
+using ElektronikKelepceTakip.Services.AI;
 using ElektronikKelepceTakip.Services.Alarms;
 using ElektronikKelepceTakip.Services.Auth;
 using ElektronikKelepceTakip.Services.Notifications;
@@ -18,6 +19,7 @@ namespace ElektronikKelepceTakip.Forms
         private readonly Officer _officer;
         private readonly SimulationService _simulation;
         private readonly SimulatedSmsService _sms;
+        private readonly IRiskAssessmentService _riskService;
         private readonly PanelControl _content;
         private LabelControl _pageTitle = null!;
         private AccordionControl _accordion = null!;
@@ -38,6 +40,7 @@ namespace ElektronikKelepceTakip.Forms
             WindowState = FormWindowState.Maximized;
             // Simülasyon tüm uygulama için tek: harita, alarm listesi, kayıtlar hepsi bunu kullanacak
             _sms = new SimulatedSmsService();
+            _riskService = AiServiceFactory.Create();   // Gemini anahtarı varsa Gemini, yoksa çevrimdışı
             _simulation = new SimulationService(AlarmEngine.CreateDefault(), _sms);
             _simulation.AlarmRaised += ShowAlarmToast;
             _simulation.Load();
@@ -96,12 +99,12 @@ namespace ElektronikKelepceTakip.Forms
             sidebar.Controls.Add(accordion);
             accordion.BringToFront();
             _accordion = accordion;
-            firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new LiveMapPage(_simulation, _sms, _officer));
+            firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new LiveMapPage(_simulation, _sms, _officer, _riskService));
             AddMenuItem(accordion, "İzlenenler", IconFactory.People, () => new PlaceholderPage("İzlenenler"));
             AddMenuItem(accordion, "Mağdurlar", IconFactory.HeartFill, () => new PlaceholderPage("Mağdurlar"));
             AddMenuItem(accordion, "Tedbir kararları", IconFactory.Document, () => new PlaceholderPage("Tedbir kararları"));
             AddMenuItem(accordion, "Bölgeler", IconFactory.Location, () => new PlaceholderPage("Bölgeler"));
-            AddMenuItem(accordion, "Kayıtlar", IconFactory.List, () => new PlaceholderPage("Kayıtlar"));
+            AddMenuItem(accordion, "Kayıtlar", IconFactory.List, () => new LogsPage());
             AddMenuItem(accordion, "Raporlar", IconFactory.Chart, () => new PlaceholderPage("Raporlar"));
             AddMenuItem(accordion, "Ayarlar", IconFactory.Settings, () => new PlaceholderPage("Ayarlar"));
 

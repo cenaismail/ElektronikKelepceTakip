@@ -34,4 +34,10 @@
 	  <ProjectReference Include="ElektronikKelepceTakip.Data\ElektronikKelepceTakip.Data.csproj" />
 	  <ProjectReference Include="ElektronikKelepceTakip.Services\ElektronikKelepceTakip.Services.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+		<!-- Yapay zekâ ayarları çıktı klasörüne kopyalansın. Dosyanın kendisi .gitignore'da: anahtar GitHub'a gitmez. -->
+		<None Update="appsettings.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 </Project>

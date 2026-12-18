@@ -65,5 +65,77 @@ namespace ElektronikKelepceTakip.Data
 
             db.SaveChanges();
         }
+
+        // Risk değerlendirmesinin anlamlı olması için geçmiş tarihli, kurgusal alarmlar ve müdahaleler
+        public static void SeedHistory(AppDbContext db)
+        {
+            // 1 günden eski bir alarm zaten varsa (daha önce eklendiyse) tekrar ekleme
+            if (db.Alarms.Any(a => a.StartTime < DateTime.Now.AddDays(-1)))
+                return;
+
+            var people = db.MonitoredPersons.ToList().ToDictionary(p => p.TcNo);
+            var orders = db.ProtectionOrders.ToList();
+            var officer = db.Officers.OrderBy(o => o.Id).FirstOrDefault();
+            if (officer == null || people.Count == 0)
+                return;
+
+            void AddAlarm(string tcNo, AlarmType type, AlarmSeverity severity, int daysAgo, int hour, string message)
+            {
+                if (!people.TryGetValue(tcNo, out var person))
+                    return;
+
+                var start = DateTime.Today.AddDays(-daysAgo).AddHours(hour);
+                db.Alarms.Add(new Alarm
+                {
+                    Type = type,
+                    Severity = severity,
+                    Message = message,
+                    StartTime = start,
+                    EndTime = start.AddMinutes(6),
+                    MonitoredPersonId = person.Id,
+                    VictimId = orders.FirstOrDefault(o => o.MonitoredPersonId == person.Id)?.VictimId
+                });
+            }
+
+            void AddLog(string tcNo, LogType type, int daysAgo, int hour, string note)
+            {
+                if (!people.TryGetValue(tcNo, out var person))
+                    return;
+
+                db.LogEntries.Add(new LogEntry
+                {
+                    Type = type,
+                    Note = note,
+                    Timestamp = DateTime.Today.AddDays(-daysAgo).AddHours(hour).AddMinutes(10),
+                    OfficerId = officer.Id,
+                    MonitoredPersonId = person.Id
+                });
+            }
+
+            // Kemal: son iki haftada tekrarlayan yaklaşmalar ve bir mesafe ihlali
+            AddAlarm("10000000001", AlarmType.VictimApproach, AlarmSeverity.Warning, 2, 22, "Kemal Aksoy mağdura yaklaşıyor: 410 m");
+            AddAlarm("10000000001", AlarmType.VictimApproach, AlarmSeverity.Warning, 5, 23, "Kemal Aksoy mağdura yaklaşıyor: 380 m");
+            AddAlarm("10000000001", AlarmType.VictimApproach, AlarmSeverity.Warning, 9, 21, "Kemal Aksoy mağdura yaklaşıyor: 430 m");
+            AddAlarm("10000000001", AlarmType.VictimProximityViolation, AlarmSeverity.Critical, 12, 20, "Kemal Aksoy, Elif Kaya adlı mağdura 140 m mesafede (sınır 300 m)");
+            AddLog("10000000001", LogType.TeamDispatched, 12, 20, "Kemal Aksoy için ekip yönlendirildi.");
+            AddLog("10000000001", LogType.PersonWarned, 12, 21, "Kemal Aksoy ikaz edildi.");
+
+            // Serkan: kelepçeye müdahale ve cihazı şarj etmeme
+            AddAlarm("10000000002", AlarmType.Tamper, AlarmSeverity.Critical, 6, 2, "Serkan Doğan: kelepçeye müdahale edildi!");
+            AddAlarm("10000000002", AlarmType.SignalLoss, AlarmSeverity.Critical, 6, 2, "Serkan Doğan: 75 saniyedir sinyal yok");
+            AddAlarm("10000000002", AlarmType.LowBattery, AlarmSeverity.Critical, 3, 15, "Serkan Doğan: cihaz şarjı kritik (%12), şahıs aranmalı!");
+            AddAlarm("10000000002", AlarmType.LowBattery, AlarmSeverity.Critical, 8, 14, "Serkan Doğan: cihaz şarjı kritik (%9), şahıs aranmalı!");
+            AddAlarm("10000000002", AlarmType.SignalLoss, AlarmSeverity.Critical, 8, 15, "Serkan Doğan: 90 saniyedir sinyal yok");
+            AddLog("10000000002", LogType.PersonCalled, 6, 3, "Serkan Doğan telefonla arandı.");
+
+            // Murat: bir yaklaşma
+            AddAlarm("10000000003", AlarmType.VictimApproach, AlarmSeverity.Warning, 4, 18, "Murat Şahin mağdura yaklaşıyor: 360 m");
+
+            // Emre: okul bölgesine iki kez yaklaşma
+            AddAlarm("10000000004", AlarmType.ZoneApproach, AlarmSeverity.Warning, 7, 15, "Emre Bulut, Atatürk İlkokulu bölgesine 40 m");
+            AddAlarm("10000000004", AlarmType.ZoneApproach, AlarmSeverity.Warning, 15, 16, "Emre Bulut, Atatürk İlkokulu bölgesine 35 m");
+
+            db.SaveChanges();
+        }
     }
 }

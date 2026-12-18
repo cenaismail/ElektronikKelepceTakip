@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 namespace ElektronikKelepceTakip
 {
@@ -19,6 +19,7 @@ namespace ElektronikKelepceTakip
             {
                 db.Database.Migrate();
                 ElektronikKelepceTakip.Data.DbSeeder.Seed(db);
+                ElektronikKelepceTakip.Data.DbSeeder.SeedHistory(db);
             }
             // Tüm uygulama için DevExpress teması: WXI, koyu palet
             DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle("WXI", "Darkness");
