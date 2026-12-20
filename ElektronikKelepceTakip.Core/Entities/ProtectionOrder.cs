@@ -1,6 +1,6 @@
 ﻿namespace ElektronikKelepceTakip.Core.Entities
 {
-    public class ProtectionOrder
+    public class ProtectionOrder : IEntity
     {
         private int _minDistanceMeters = 100;
 

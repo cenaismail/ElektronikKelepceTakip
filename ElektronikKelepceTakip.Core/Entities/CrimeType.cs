@@ -1,6 +1,6 @@
 ﻿namespace ElektronikKelepceTakip.Core.Entities
 {
-    public class CrimeType
+    public class CrimeType : IEntity
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;

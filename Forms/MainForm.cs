@@ -100,10 +100,10 @@ namespace ElektronikKelepceTakip.Forms
             accordion.BringToFront();
             _accordion = accordion;
             firstElement = AddMenuItem(accordion, "Canlı harita", IconFactory.MapPin, () => new LiveMapPage(_simulation, _sms, _officer, _riskService));
-            AddMenuItem(accordion, "İzlenenler", IconFactory.People, () => new PlaceholderPage("İzlenenler"));
-            AddMenuItem(accordion, "Mağdurlar", IconFactory.HeartFill, () => new PlaceholderPage("Mağdurlar"));
-            AddMenuItem(accordion, "Tedbir kararları", IconFactory.Document, () => new PlaceholderPage("Tedbir kararları"));
-            AddMenuItem(accordion, "Bölgeler", IconFactory.Location, () => new PlaceholderPage("Bölgeler"));
+            AddMenuItem(accordion, "İzlenenler", IconFactory.People, () => new PeoplePage(ReloadSimulation));
+            AddMenuItem(accordion, "Mağdurlar", IconFactory.HeartFill, () => new VictimsPage(ReloadSimulation));
+            AddMenuItem(accordion, "Tedbir kararları", IconFactory.Document, () => new OrdersPage(ReloadSimulation));
+            AddMenuItem(accordion, "Bölgeler", IconFactory.Location, () => new ZonesPage(ReloadSimulation));
             AddMenuItem(accordion, "Kayıtlar", IconFactory.List, () => new LogsPage());
             AddMenuItem(accordion, "Raporlar", IconFactory.Chart, () => new PlaceholderPage("Raporlar"));
             AddMenuItem(accordion, "Ayarlar", IconFactory.Settings, () => new PlaceholderPage("Ayarlar"));
@@ -184,6 +184,9 @@ namespace ElektronikKelepceTakip.Forms
             if (alarm.Severity == AlarmSeverity.Critical)
                 AlarmSound.Play();
         }
+
+        // Bir kayıt eklenince, düzenlenince ya da silinince harita yeni verilerle çalışsın
+        private void ReloadSimulation() => _simulation.Load();
 
         private void LogLogout()
         {

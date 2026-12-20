@@ -1,6 +1,6 @@
 ﻿namespace ElektronikKelepceTakip.Core.Entities
 {
-    public abstract class RestrictedZone
+    public abstract class RestrictedZone : IEntity
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;

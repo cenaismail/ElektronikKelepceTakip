@@ -2,7 +2,7 @@
 
 namespace ElektronikKelepceTakip.Core.Entities
 {
-    public class MonitoredPerson
+    public class MonitoredPerson : IEntity
     {
         private string _tcNo = string.Empty;
         private int _batteryLevel = 100;

@@ -1,6 +1,6 @@
 ﻿namespace ElektronikKelepceTakip.Core.Entities
 {
-    public class Victim
+    public class Victim : IEntity
     {
         public int Id { get; set; }
         public string FirstName { get; set; } = string.Empty;

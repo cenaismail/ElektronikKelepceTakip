@@ -29,6 +29,14 @@ namespace ElektronikKelepceTakip.Helpers
             _ => basis.ToString()
         };
 
+        public static string Of(MonitoringStatus status) => status switch
+        {
+            MonitoringStatus.Active => "Aktif",
+            MonitoringStatus.Transferred => "Devredildi",
+            MonitoringStatus.Completed => "Takip sona erdi",
+            _ => status.ToString()
+        };
+
         public static string Of(LogType type) => type switch
         {
             LogType.Login => "Giriş",

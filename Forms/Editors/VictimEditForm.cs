@@ -1,0 +1,54 @@
+﻿using ElektronikKelepceTakip.Core.Entities;
+
+namespace ElektronikKelepceTakip.Forms.Editors
+{
+    public class VictimEditForm : EditFormBase
+    {
+        private readonly Victim _victim;
+
+        private readonly TextBox _txtFirstName;
+        private readonly TextBox _txtLastName;
+        private readonly TextBox _txtPhone;
+        private readonly NumericUpDown _numX;
+        private readonly NumericUpDown _numY;
+
+        public Victim Result => _victim;
+
+        public VictimEditForm(Victim? existing)
+            : base(existing == null ? "Yeni mağdur" : "Mağduru düzenle")
+        {
+            _victim = existing ?? new Victim { X = 1000, Y = 600 };
+
+            _txtFirstName = AddField("Ad", new TextBox { Text = _victim.FirstName });
+            _txtLastName = AddField("Soyad", new TextBox { Text = _victim.LastName });
+            _txtPhone = AddField("Telefon", new TextBox { Text = _victim.Phone, PlaceholderText = "0500 000 00 00" });
+            _numX = AddField("Konum X (m)", Number(0, 2000, (decimal)_victim.X, 10));
+            _numY = AddField("Konum Y (m)", Number(0, 1200, (decimal)_victim.Y, 10));
+        }
+
+        protected override bool TryApply(out string? error)
+        {
+            error = null;
+
+            if (string.IsNullOrWhiteSpace(_txtFirstName.Text) || string.IsNullOrWhiteSpace(_txtLastName.Text))
+            {
+                error = "Ad ve soyad boş bırakılamaz.";
+                return false;
+            }
+
+            // Mağdura otomatik uyarı SMS'i gideceği için telefon zorunlu
+            if (string.IsNullOrWhiteSpace(_txtPhone.Text))
+            {
+                error = "Mağdura otomatik uyarı gönderilebilmesi için telefon numarası zorunludur.";
+                return false;
+            }
+
+            _victim.FirstName = _txtFirstName.Text.Trim();
+            _victim.LastName = _txtLastName.Text.Trim();
+            _victim.Phone = _txtPhone.Text.Trim();
+            _victim.X = (float)_numX.Value;
+            _victim.Y = (float)_numY.Value;
+            return true;
+        }
+    }
+}
