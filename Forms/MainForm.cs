@@ -105,8 +105,7 @@ namespace ElektronikKelepceTakip.Forms
             AddMenuItem(accordion, "Tedbir kararları", IconFactory.Document, () => new OrdersPage(ReloadSimulation));
             AddMenuItem(accordion, "Bölgeler", IconFactory.Location, () => new ZonesPage(ReloadSimulation));
             AddMenuItem(accordion, "Kayıtlar", IconFactory.List, () => new LogsPage());
-            AddMenuItem(accordion, "Raporlar", IconFactory.Chart, () => new PlaceholderPage("Raporlar"));
-            AddMenuItem(accordion, "Ayarlar", IconFactory.Settings, () => new PlaceholderPage("Ayarlar"));
+            AddMenuItem(accordion, "Raporlar", IconFactory.Chart, () => new ReportsPage(_officer, _riskService));
 
             accordion.ElementClick += (s, e) =>
             {

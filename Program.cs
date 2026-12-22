@@ -14,6 +14,10 @@ namespace ElektronikKelepceTakip
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
 
+            // PDF raporları için QuestPDF: ücretsiz Community lisansı (bireysel ve eğitim kullanımı)
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            ElektronikKelepceTakip.Reports.ReportFonts.Register();
+
             // Veritabanı yoksa oluştur, varsa eksik migration'ları uygula
             using (var db = new ElektronikKelepceTakip.Data.AppDbContext())
             {
