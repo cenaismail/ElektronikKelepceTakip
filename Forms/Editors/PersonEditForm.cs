@@ -1,4 +1,5 @@
-﻿using ElektronikKelepceTakip.Core.Entities;
+using DevExpress.XtraEditors;
+using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Core.Enums;
 using ElektronikKelepceTakip.Helpers;
 
@@ -9,16 +10,16 @@ namespace ElektronikKelepceTakip.Forms.Editors
         private readonly MonitoredPerson _person;
         private readonly List<CrimeType> _crimeTypes;
 
-        private readonly TextBox _txtFirstName;
-        private readonly TextBox _txtLastName;
-        private readonly TextBox _txtTcNo;
-        private readonly TextBox _txtPhone;
-        private readonly ComboBox _cmbCrimeType;
-        private readonly ComboBox _cmbLegalBasis;
-        private readonly ComboBox _cmbStatus;
-        private readonly NumericUpDown _numBattery;
-        private readonly NumericUpDown _numX;
-        private readonly NumericUpDown _numY;
+        private readonly TextEdit _txtFirstName;
+        private readonly TextEdit _txtLastName;
+        private readonly TextEdit _txtTcNo;
+        private readonly TextEdit _txtPhone;
+        private readonly ComboBoxEdit _cmbCrimeType;
+        private readonly ComboBoxEdit _cmbLegalBasis;
+        private readonly ComboBoxEdit _cmbStatus;
+        private readonly SpinEdit _numBattery;
+        private readonly SpinEdit _numX;
+        private readonly SpinEdit _numY;
 
         public MonitoredPerson Result => _person;
 
@@ -29,26 +30,25 @@ namespace ElektronikKelepceTakip.Forms.Editors
             _person = existing ?? new MonitoredPerson { X = 1000, Y = 600, BatteryLevel = 100 };
             _crimeTypes = crimeTypes;
 
-            _txtFirstName = AddField("Ad", new TextBox { Text = _person.FirstName });
-            _txtLastName = AddField("Soyad", new TextBox { Text = _person.LastName });
-            _txtTcNo = AddField("TC kimlik no", new TextBox { Text = _person.TcNo, MaxLength = 11 });
-            _txtPhone = AddField("Telefon", new TextBox { Text = _person.Phone, PlaceholderText = "0500 000 00 00" });
+            BeginGroup("Kimlik bilgileri");
+            _txtFirstName = AddField("Ad", TextField(_person.FirstName, 50));
+            _txtLastName = AddField("Soyad", TextField(_person.LastName, 50), sameRow: true);
+            _txtTcNo = AddField("TC kimlik no", TextField(_person.TcNo, 11, digitsOnly: true));
+            _txtPhone = AddField("Telefon", TextField(_person.Phone, 14, digitsOnly: true), sameRow: true);
+            _txtPhone.Properties.NullValuePrompt = "0500 000 00 00";
 
-            _cmbCrimeType = AddField("Suç türü", new ComboBox());
-            _cmbCrimeType.Items.AddRange(crimeTypes.Select(c => (object)c.Name).ToArray());
-            _cmbCrimeType.SelectedIndex = crimeTypes.FindIndex(c => c.Id == _person.CrimeTypeId);
+            BeginGroup("Takip bilgileri");
+            _cmbLegalBasis = AddField("Hukuki dayanak",
+                Choice(Enum.GetValues<LegalBasis>().Select(DisplayText.Of), (int)_person.LegalBasis));
+            _cmbCrimeType = AddField("Suç türü",
+                Choice(crimeTypes.Select(c => c.Name), crimeTypes.FindIndex(c => c.Id == _person.CrimeTypeId)));
+            _cmbStatus = AddField("Durum",
+                Choice(Enum.GetValues<MonitoringStatus>().Select(DisplayText.Of), (int)_person.Status), sameRow: true);
+            _numBattery = AddField("Pil (%)", Number(0, 100, _person.BatteryLevel), sameRow: true);
 
-            _cmbLegalBasis = AddField("Yasal dayanak", new ComboBox());
-            _cmbLegalBasis.Items.AddRange(Enum.GetValues<LegalBasis>().Select(b => (object)DisplayText.Of(b)).ToArray());
-            _cmbLegalBasis.SelectedIndex = (int)_person.LegalBasis;
-
-            _cmbStatus = AddField("Durum", new ComboBox());
-            _cmbStatus.Items.AddRange(Enum.GetValues<MonitoringStatus>().Select(s => (object)DisplayText.Of(s)).ToArray());
-            _cmbStatus.SelectedIndex = (int)_person.Status;
-
-            _numBattery = AddField("Pil (%)", Number(0, 100, _person.BatteryLevel));
-            _numX = AddField("Konum X (m)", Number(0, 2000, (decimal)_person.X, 10));
-            _numY = AddField("Konum Y (m)", Number(0, 1200, (decimal)_person.Y, 10));
+            BeginGroup("Başlangıç konumu (simülasyon)");
+            _numX = AddField("X (m)", Number(0, 2000, (decimal)_person.X, 10));
+            _numY = AddField("Y (m)", Number(0, 1200, (decimal)_person.Y, 10), sameRow: true);
         }
 
         protected override bool TryApply(out string? error)
@@ -57,12 +57,14 @@ namespace ElektronikKelepceTakip.Forms.Editors
 
             if (string.IsNullOrWhiteSpace(_txtFirstName.Text) || string.IsNullOrWhiteSpace(_txtLastName.Text))
             {
+                ErrorField = string.IsNullOrWhiteSpace(_txtFirstName.Text) ? _txtFirstName : _txtLastName;
                 error = "Ad ve soyad boş bırakılamaz.";
                 return false;
             }
 
             if (_cmbCrimeType.SelectedIndex < 0)
             {
+                ErrorField = _cmbCrimeType;
                 error = "Bir suç türü seçin.";
                 return false;
             }
@@ -71,14 +73,15 @@ namespace ElektronikKelepceTakip.Forms.Editors
             {
                 // Kapsülleme: değer geçersizse sınıfın kendisi hata fırlatır, burada yakalayıp gösteriyoruz
                 _person.TcNo = _txtTcNo.Text.Trim();
-                _person.BatteryLevel = (int)_numBattery.Value;
             }
             catch (ArgumentException ex)
             {
+                ErrorField = _txtTcNo;
                 error = CleanMessage(ex);
                 return false;
             }
 
+            _person.BatteryLevel = (int)_numBattery.Value;
             _person.FirstName = _txtFirstName.Text.Trim();
             _person.LastName = _txtLastName.Text.Trim();
             _person.Phone = _txtPhone.Text.Trim();

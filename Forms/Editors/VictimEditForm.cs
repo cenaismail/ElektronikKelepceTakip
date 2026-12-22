@@ -1,4 +1,5 @@
-﻿using ElektronikKelepceTakip.Core.Entities;
+using DevExpress.XtraEditors;
+using ElektronikKelepceTakip.Core.Entities;
 
 namespace ElektronikKelepceTakip.Forms.Editors
 {
@@ -6,11 +7,11 @@ namespace ElektronikKelepceTakip.Forms.Editors
     {
         private readonly Victim _victim;
 
-        private readonly TextBox _txtFirstName;
-        private readonly TextBox _txtLastName;
-        private readonly TextBox _txtPhone;
-        private readonly NumericUpDown _numX;
-        private readonly NumericUpDown _numY;
+        private readonly TextEdit _txtFirstName;
+        private readonly TextEdit _txtLastName;
+        private readonly TextEdit _txtPhone;
+        private readonly SpinEdit _numX;
+        private readonly SpinEdit _numY;
 
         public Victim Result => _victim;
 
@@ -19,11 +20,15 @@ namespace ElektronikKelepceTakip.Forms.Editors
         {
             _victim = existing ?? new Victim { X = 1000, Y = 600 };
 
-            _txtFirstName = AddField("Ad", new TextBox { Text = _victim.FirstName });
-            _txtLastName = AddField("Soyad", new TextBox { Text = _victim.LastName });
-            _txtPhone = AddField("Telefon", new TextBox { Text = _victim.Phone, PlaceholderText = "0500 000 00 00" });
-            _numX = AddField("Konum X (m)", Number(0, 2000, (decimal)_victim.X, 10));
-            _numY = AddField("Konum Y (m)", Number(0, 1200, (decimal)_victim.Y, 10));
+            BeginGroup("Kimlik ve iletişim");
+            _txtFirstName = AddField("Ad", TextField(_victim.FirstName, 50));
+            _txtLastName = AddField("Soyad", TextField(_victim.LastName, 50), sameRow: true);
+            _txtPhone = AddField("Telefon (otomatik uyarı SMS'i bu numaraya gider)", TextField(_victim.Phone, 14, digitsOnly: true));
+            _txtPhone.Properties.NullValuePrompt = "0500 000 00 00";
+
+            BeginGroup("Konum (simülasyon)");
+            _numX = AddField("X (m)", Number(0, 2000, (decimal)_victim.X, 10));
+            _numY = AddField("Y (m)", Number(0, 1200, (decimal)_victim.Y, 10), sameRow: true);
         }
 
         protected override bool TryApply(out string? error)
@@ -32,6 +37,7 @@ namespace ElektronikKelepceTakip.Forms.Editors
 
             if (string.IsNullOrWhiteSpace(_txtFirstName.Text) || string.IsNullOrWhiteSpace(_txtLastName.Text))
             {
+                ErrorField = string.IsNullOrWhiteSpace(_txtFirstName.Text) ? _txtFirstName : _txtLastName;
                 error = "Ad ve soyad boş bırakılamaz.";
                 return false;
             }
@@ -39,6 +45,7 @@ namespace ElektronikKelepceTakip.Forms.Editors
             // Mağdura otomatik uyarı SMS'i gideceği için telefon zorunlu
             if (string.IsNullOrWhiteSpace(_txtPhone.Text))
             {
+                ErrorField = _txtPhone;
                 error = "Mağdura otomatik uyarı gönderilebilmesi için telefon numarası zorunludur.";
                 return false;
             }

@@ -1,4 +1,5 @@
-﻿using ElektronikKelepceTakip.Core.Entities;
+using DevExpress.XtraEditors;
+using ElektronikKelepceTakip.Core.Entities;
 
 namespace ElektronikKelepceTakip.Forms.Editors
 {
@@ -8,11 +9,11 @@ namespace ElektronikKelepceTakip.Forms.Editors
         private readonly List<MonitoredPerson> _people;
         private readonly List<Victim> _victims;
 
-        private readonly ComboBox _cmbPerson;
-        private readonly ComboBox _cmbVictim;
-        private readonly NumericUpDown _numDistance;
-        private readonly DateTimePicker _dtStart;
-        private readonly DateTimePicker _dtEnd;
+        private readonly ComboBoxEdit _cmbPerson;
+        private readonly ComboBoxEdit _cmbVictim;
+        private readonly SpinEdit _numDistance;
+        private readonly DateEdit _dtStart;
+        private readonly DateEdit _dtEnd;
 
         public ProtectionOrder Result => _order;
 
@@ -23,18 +24,14 @@ namespace ElektronikKelepceTakip.Forms.Editors
             _people = people;
             _victims = victims;
 
-            _cmbPerson = AddField("Yükümlü", new ComboBox());
-            _cmbPerson.Items.AddRange(people.Select(p => (object)p.FullName).ToArray());
-            _cmbPerson.SelectedIndex = people.FindIndex(p => p.Id == _order.MonitoredPersonId);
+            BeginGroup("Taraflar");
+            _cmbPerson = AddField("Yükümlü", Choice(people.Select(p => p.FullName), people.FindIndex(p => p.Id == _order.MonitoredPersonId)));
+            _cmbVictim = AddField("Korunan mağdur", Choice(victims.Select(v => v.FullName), victims.FindIndex(v => v.Id == _order.VictimId)), sameRow: true);
 
-            _cmbVictim = AddField("Korunan mağdur", new ComboBox());
-            _cmbVictim.Items.AddRange(victims.Select(v => (object)v.FullName).ToArray());
-            _cmbVictim.SelectedIndex = victims.FindIndex(v => v.Id == _order.VictimId);
-
-            _numDistance = AddField("Yaklaşma mesafesi (m)", Number(50, 2000, _order.MinDistanceMeters, 10));
-
-            _dtStart = AddField("Başlangıç tarihi", new DateTimePicker { Format = DateTimePickerFormat.Short, Value = _order.StartDate });
-            _dtEnd = AddField("Bitiş tarihi", new DateTimePicker { Format = DateTimePickerFormat.Short, Value = _order.EndDate });
+            BeginGroup("Karar bilgileri");
+            _numDistance = AddField("Yaklaşmama mesafesi (m)", Number(50, 2000, _order.MinDistanceMeters, 10));
+            _dtStart = AddField("Başlangıç tarihi", Date(_order.StartDate));
+            _dtEnd = AddField("Bitiş tarihi", Date(_order.EndDate), sameRow: true);
         }
 
         protected override bool TryApply(out string? error)
@@ -43,12 +40,14 @@ namespace ElektronikKelepceTakip.Forms.Editors
 
             if (_cmbPerson.SelectedIndex < 0 || _cmbVictim.SelectedIndex < 0)
             {
+                ErrorField = _cmbPerson.SelectedIndex < 0 ? _cmbPerson : _cmbVictim;
                 error = "Yükümlüyü ve korunan mağduru seçin.";
                 return false;
             }
 
-            if (_dtEnd.Value.Date <= _dtStart.Value.Date)
+            if (_dtEnd.DateTime.Date <= _dtStart.DateTime.Date)
             {
+                ErrorField = _dtEnd;
                 error = "Bitiş tarihi başlangıç tarihinden sonra olmalıdır.";
                 return false;
             }
@@ -59,6 +58,7 @@ namespace ElektronikKelepceTakip.Forms.Editors
             }
             catch (ArgumentException ex)
             {
+                ErrorField = _numDistance;
                 error = CleanMessage(ex);
                 return false;
             }
@@ -67,8 +67,8 @@ namespace ElektronikKelepceTakip.Forms.Editors
             _order.VictimId = _victims[_cmbVictim.SelectedIndex].Id;
             _order.MonitoredPerson = null!;   // Sadece Id'ler kaydedilsin
             _order.Victim = null!;
-            _order.StartDate = _dtStart.Value.Date;
-            _order.EndDate = _dtEnd.Value.Date;
+            _order.StartDate = _dtStart.DateTime.Date;
+            _order.EndDate = _dtEnd.DateTime.Date;
             return true;
         }
     }
