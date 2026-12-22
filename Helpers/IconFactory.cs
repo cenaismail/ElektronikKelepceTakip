@@ -31,6 +31,9 @@ namespace ElektronikKelepceTakip.Helpers
         public const char Sparkle = '\uE945';
         public const char Close = '\uE8BB';
         public const char Minimize = '\uE921';
+        public const char Play = '\uE768';
+        public const char Pause = '\uE769';
+        public const char Demo = '\uE7FC';
 
         // Windows 11'de "Segoe Fluent Icons", Windows 10'da "Segoe MDL2 Assets" bulunur
         private static readonly string IconFontName =

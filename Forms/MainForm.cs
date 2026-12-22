@@ -23,6 +23,8 @@ namespace ElektronikKelepceTakip.Forms
         private readonly PanelControl _content;
         private LabelControl _pageTitle = null!;
         private AccordionControl _accordion = null!;
+        private AccordionControlElement _mapElement = null!;
+        private int _lastCriticalCount = -1;
         // Menü öğesi → o sayfayı oluşturan kod
         private readonly Dictionary<AccordionControlElement, Func<PageBase>> _pageFactories = new();
         // Menü öğesi → daha önce açılmış sayfa (tekrar açılınca baştan oluşturulmasın)
@@ -53,6 +55,11 @@ namespace ElektronikKelepceTakip.Forms
             _content.BringToFront();
 
             Load += (s, e) => Navigate(firstElement);
+
+            // Sol menüde "Canlı harita"nın yanında kritik alarm sayacı: başka sayfadayken de alarmdan haberin olsun
+            _mapElement = firstElement;
+            _simulation.Ticked += UpdateMapBadge;
+            _simulation.AlarmRaised += _ => UpdateMapBadge();
             FormClosed += (s, e) =>
             {
                 _simulation.SaveState();
@@ -96,6 +103,11 @@ namespace ElektronikKelepceTakip.Forms
             accordion.Appearance.Item.Pressed.BackColor = Color.FromArgb(29, 42, 58);
             accordion.Appearance.Item.Pressed.ForeColor = AppColors.AccentSoft;
             accordion.ScrollBarMode = ScrollBarMode.Touch;
+            accordion.AllowHtmlText = true;   // Menü yazısında renkli sayaç gösterebilmek için
+            // Sayaç eklenince yazı alt satıra kaymasın
+            accordion.Appearance.Item.Normal.TextOptions.WordWrap = DevExpress.Utils.WordWrap.NoWrap;
+            accordion.Appearance.Item.Hovered.TextOptions.WordWrap = DevExpress.Utils.WordWrap.NoWrap;
+            accordion.Appearance.Item.Pressed.TextOptions.WordWrap = DevExpress.Utils.WordWrap.NoWrap;
             sidebar.Controls.Add(accordion);
             accordion.BringToFront();
             _accordion = accordion;
@@ -157,6 +169,18 @@ namespace ElektronikKelepceTakip.Forms
         }
 
         // ---------- Sayfa geçişi ----------
+        private void UpdateMapBadge()
+        {
+            int critical = _simulation.ActiveAlarms.Count(a => a.Severity == AlarmSeverity.Critical);
+            if (critical == _lastCriticalCount)
+                return;   // Değişmediyse menüyü boşuna yeniden çizme
+
+            _lastCriticalCount = critical;
+            _mapElement.Text = critical == 0
+                ? "Canlı harita"
+                : $"Canlı harita  <color=226,75,74><b>●{critical}</b></color>";
+        }
+
         private void Navigate(AccordionControlElement element)
         {
             if (!_openPages.TryGetValue(element, out var page))

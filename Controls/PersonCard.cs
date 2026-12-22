@@ -1,5 +1,6 @@
 ﻿using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using DevExpress.XtraEditors;
 using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Core.Enums;
 using ElektronikKelepceTakip.Forms;
@@ -15,14 +16,13 @@ namespace ElektronikKelepceTakip.Controls
     public class PersonCard : UserControl
     {
         private const int CardWidth = 360;
-        private const int CardHeight = 516;
+        private const int CardHeight = 430;
         private const int M = 16;                       // Kenar boşluğu
         private const int InnerWidth = CardWidth - 2 * M;
         private const int KeyWidth = 130;               // "Mağdura mesafe" gibi başlıklar
         private const int ValueX = M + KeyWidth + 4;    // Değer sütunu
         private const int ValueWidth = CardWidth - ValueX - M;
         private const int HalfWidth = (InnerWidth - 8) / 2;
-        private const int ThirdWidth = (InnerWidth - 16) / 3;
 
         private readonly SimulationService _simulation;
         private readonly InterventionService _intervention;
@@ -36,23 +36,17 @@ namespace ElektronikKelepceTakip.Controls
         private readonly Label _lblBasis;
         private readonly Label _lblCrime;
         private readonly Label _lblPhone;
-        private readonly Label _lblDistance;
+        private readonly Label _lblAlert;      // En üstte renkli uyarı şeridi: mağdura mesafe
         private readonly Label _lblStatus;
         private readonly Label _lblBattery;
         private readonly Panel _batteryBar;
         private readonly Label _lblLastAction;
 
-        private readonly Button _btnDispatch;
-        private readonly Button _btnCallVictim;
-        private readonly Button _btnCallPerson;
-        private readonly Button _btnWarn;
-        private readonly Button _btnTransfer;
-        private readonly Button _btnApproach;
-        private readonly Button _btnLeave;
-        private readonly Button _btnNormal;
-        private readonly Button _btnSignal;
-        private readonly Button _btnTamper;
-        private readonly Button _btnPanic;
+        private readonly SimpleButton _btnDispatch;
+        private readonly SimpleButton _btnCallVictim;
+        private readonly SimpleButton _btnCallPerson;
+        private readonly SimpleButton _btnWarn;
+        private readonly SimpleButton _btnTransfer;
 
         // Kart kapatılınca (harita seçimi kaldırsın)
         public event Action? CardClosed;
@@ -85,77 +79,88 @@ namespace ElektronikKelepceTakip.Controls
                 CardClosed?.Invoke();
             };
 
+            // --- Uyarı şeridi: mağdura mesafe, rengi duruma göre değişir ---
+            _lblAlert = AddLabel("", new Rectangle(M, 84, InnerWidth, 30), 9.5f, AppColors.PrimaryText, bold: true);
+            _lblAlert.TextAlign = ContentAlignment.MiddleLeft;
+            _lblAlert.Padding = new Padding(8, 0, 0, 0);
+
             // --- Bilgi satırları ---
-            _lblCrime = AddRow("Suç türü", 84);
-            _lblPhone = AddRow("Telefon", 108);
-            _lblDistance = AddRow("Mağdura mesafe", 132);
-            _lblStatus = AddRow("Durum", 156);
+            _lblCrime = AddRow("Suç türü", 126);
+            _lblPhone = AddRow("Telefon", 150);
+            _lblStatus = AddRow("Durum", 174);
             _lblStatus.Font = new Font("Segoe UI Semibold", 9f);
 
             // --- Pil ---
-            _lblBattery = AddRow("Pil", 184);
-            _batteryBar = new Panel { Location = new Point(M, 208), Size = new Size(InnerWidth, 8), BackColor = AppColors.CardBack };
+            _lblBattery = AddRow("Pil", 198);
+            _batteryBar = new Panel { Location = new Point(M, 222), Size = new Size(InnerWidth, 6), BackColor = AppColors.CardBack };
             _batteryBar.Paint += DrawBatteryBar;
             Controls.Add(_batteryBar);
 
-            // --- Müdahale butonları ---
-            _btnDispatch = AddButton("Ekip yönlendir", new Rectangle(M, 228, HalfWidth, 32), primary: true, () =>
+            // --- Müdahale butonları: en önemlisi en üstte ve geniş ---
+            _btnDispatch = AddButton("Ekip yönlendir", IconFactory.MapPin, new Rectangle(M, 242, InnerWidth, 36), primary: true, () =>
                 RecordAction(LogType.TeamDispatched, $"{_person!.FullName} için ekip yönlendirildi."));
-            _btnCallVictim = AddButton("Mağduru ara", new Rectangle(M + HalfWidth + 8, 228, HalfWidth, 32), primary: false, () =>
+            _btnCallVictim = AddButton("Mağduru ara", IconFactory.HeartFill, new Rectangle(M, 286, HalfWidth, 32), primary: false, () =>
                 RecordAction(LogType.VictimCalled, "Mağdur arandı, güvenli bir yere geçmesi söylendi."));
-            _btnCallPerson = AddButton("Kişiyi ara", new Rectangle(M, 268, HalfWidth, 32), primary: false, () =>
+            _btnCallPerson = AddButton("Kişiyi ara", IconFactory.Contact, new Rectangle(M + HalfWidth + 8, 286, HalfWidth, 32), primary: false, () =>
                 RecordAction(LogType.PersonCalled, $"{_person!.FullName} telefonla arandı."));
-            _btnWarn = AddButton("İkaz et", new Rectangle(M + HalfWidth + 8, 268, HalfWidth, 32), primary: false, () =>
+            _btnWarn = AddButton("İkaz et", IconFactory.Bell, new Rectangle(M, 326, HalfWidth, 32), primary: false, () =>
                 RecordAction(LogType.PersonWarned, $"{_person!.FullName} ikaz edildi."));
 
             // Sadece kişi sorumluluk alanının dışındayken aktif
-            _btnTransfer = AddButton("Komşu birime devret", new Rectangle(M, 308, InnerWidth, 32), primary: false, TransferPerson);
+            _btnTransfer = AddButton("Devret", IconFactory.Building, new Rectangle(M + HalfWidth + 8, 326, HalfWidth, 32), primary: false, TransferPerson);
 
             // Yapay zekâ destekli risk değerlendirmesi
-            AddButton("✦  Risk değerlendirmesi (yapay zekâ)", new Rectangle(M, 348, InnerWidth, 32), primary: false, OpenRiskAssessment);
+            var btnRisk = AddButton("Risk değerlendirmesi (yapay zekâ)", IconFactory.Sparkle, new Rectangle(M, 366, InnerWidth, 32), primary: false, OpenRiskAssessment);
+            btnRisk.Appearance.ForeColor = AppColors.Victim;
+            btnRisk.Appearance.Options.UseForeColor = true;
 
-            _lblLastAction = AddLabel("", new Rectangle(M, 386, InnerWidth, 18), 8.5f, AppColors.Success);
+            _lblLastAction = AddLabel("", new Rectangle(M, 404, InnerWidth, 18), 8.5f, AppColors.Success);
+        }
 
-            // --- Demo senaryoları: sunumda olayları istediğin anda tetiklemek için ---
-            AddLabel("DEMO SENARYOLARI", new Rectangle(M, 414, 200, 16), 7.5f, AppColors.MutedText, bold: true);
+        // =====================================================================
+        // Demo senaryoları: haritanın üst çubuğundaki "Demo" menüsü bu metotları çağırır
+        // =====================================================================
+        public MonitoredPerson? Person => _person;
 
-            int x1 = M, x2 = M + ThirdWidth + 8, x3 = M + 2 * (ThirdWidth + 8);
+        public string? RunDemo(DemoAction action)
+        {
+            if (_person == null)
+                return "Önce haritada bir kişi seçin.";
+            if (_person.Status != MonitoringStatus.Active)
+                return "Devredilen kişide demo senaryosu çalıştırılamaz.";
 
-            _btnApproach = AddButton("Yaklaştır", new Rectangle(x1, 434, ThirdWidth, 28), primary: false, () =>
+            var order = ActiveOrder();
+            switch (action)
             {
-                var order = ActiveOrder();
-                if (order != null)
-                    _simulation.StartApproach(_person!.Id, order.VictimId);
-                ShowDemoNote("mağdura doğru yürüyor");
-            }, 8.5f);
-            _btnLeave = AddButton("Alanı terk et", new Rectangle(x2, 434, ThirdWidth, 28), primary: false, () =>
-            {
-                _simulation.StartLeavingArea(_person!.Id);
-                ShowDemoNote("sorumluluk alanının dışına yürüyor");
-            }, 8.5f);
-            _btnNormal = AddButton("Normal", new Rectangle(x3, 434, ThirdWidth, 28), primary: false, () =>
-            {
-                _simulation.StopScenario(_person!.Id);
-                ShowDemoNote("normal yürüyüşe döndü");
-            }, 8.5f);
-
-            _btnSignal = AddButton("Sinyal kes", new Rectangle(x1, 468, ThirdWidth, 28), primary: false, () =>
-            {
-                _simulation.SetSignalLost(_person!.Id, !_simulation.IsSignalLost(_person.Id));
-                RefreshData();
-            }, 8.5f);
-            _btnTamper = AddButton("Kelepçe kes", new Rectangle(x2, 468, ThirdWidth, 28), primary: false, () =>
-            {
-                _simulation.SetTampered(_person!.Id, !_person.IsTampered);
-                RefreshData();
-            }, 8.5f);
-            _btnPanic = AddButton("Panik butonu", new Rectangle(x3, 468, ThirdWidth, 28), primary: false, () =>
-            {
-                var order = ActiveOrder();
-                if (order != null)
+                case DemoAction.Approach:
+                    if (order == null) return "Bu kişinin koruma tedbiri yok.";
+                    _simulation.StartApproach(_person.Id, order.VictimId);
+                    ShowDemoNote("mağdura doğru yürüyor");
+                    break;
+                case DemoAction.LeaveArea:
+                    _simulation.StartLeavingArea(_person.Id);
+                    ShowDemoNote("sorumluluk alanının dışına yürüyor");
+                    break;
+                case DemoAction.Normal:
+                    _simulation.StopScenario(_person.Id);
+                    ShowDemoNote("normal yürüyüşe döndü");
+                    break;
+                case DemoAction.ToggleSignal:
+                    _simulation.SetSignalLost(_person.Id, !_simulation.IsSignalLost(_person.Id));
+                    ShowDemoNote(_simulation.IsSignalLost(_person.Id) ? "sinyali kesildi" : "sinyali geri geldi");
+                    break;
+                case DemoAction.ToggleTamper:
+                    _simulation.SetTampered(_person.Id, !_person.IsTampered);
+                    ShowDemoNote(_person.IsTampered ? "kelepçeye müdahale etti" : "kelepçesi onarıldı");
+                    break;
+                case DemoAction.Panic:
+                    if (order == null) return "Bu kişinin koruma tedbiri yok.";
                     _simulation.TriggerPanicButton(order.VictimId);
-                ShowDemoNote("mağdur panik butonuna bastı");
-            }, 8.5f);
+                    ShowDemoNote("mağdur panik butonuna bastı");
+                    break;
+            }
+            RefreshData();
+            return null;
         }
 
         // =====================================================================
@@ -210,15 +215,17 @@ namespace ElektronikKelepceTakip.Controls
                 float distance = MathF.Sqrt(dx * dx + dy * dy);
                 int limit = order.MinDistanceMeters;
 
-                _lblDistance.Text = $"{distance:0} m  (sınır {limit} m)";
-                _lblDistance.ForeColor = distance <= limit ? AppColors.Critical
-                    : distance <= limit * 1.5f ? AppColors.Warning
-                    : AppColors.PrimaryText;
+                _lblAlert.Text = $"Mağdura {distance:0} m  ·  sınır {limit} m";
+                (_lblAlert.BackColor, _lblAlert.ForeColor) =
+                    distance <= limit ? (Color.FromArgb(80, 19, 19), Color.FromArgb(247, 193, 193))
+                    : distance <= limit * 1.5f ? (Color.FromArgb(61, 42, 11), Color.FromArgb(250, 199, 117))
+                    : (Color.FromArgb(38, 42, 50), AppColors.SecondaryText);
             }
             else
             {
-                _lblDistance.Text = "Tedbir kararı yok";
-                _lblDistance.ForeColor = AppColors.MutedText;
+                _lblAlert.Text = "Koruma tedbiri yok";
+                _lblAlert.BackColor = Color.FromArgb(38, 42, 50);
+                _lblAlert.ForeColor = AppColors.MutedText;
             }
 
             if (!isActive)
@@ -236,19 +243,14 @@ namespace ElektronikKelepceTakip.Controls
             _batteryBar.Invalidate();
 
             // Devredilen kişide işlem yapılmaz
-            foreach (var button in new[] { _btnDispatch, _btnCallPerson, _btnWarn, _btnLeave, _btnNormal, _btnSignal, _btnTamper })
+            foreach (var button in new[] { _btnDispatch, _btnCallPerson, _btnWarn })
                 button.Enabled = isActive;
 
-            // 6284 dışındaki kişilerde mağdurla ilgili butonlar pasif
+            // 6284 dışındaki kişilerde mağdurla ilgili buton pasif
             _btnCallVictim.Enabled = isActive && order != null;
-            _btnApproach.Enabled = isActive && order != null;
-            _btnPanic.Enabled = isActive && order != null;
 
             // Devir sadece kişi alanın dışındayken
             _btnTransfer.Enabled = isActive && worst?.Type == AlarmType.BoundaryExit;
-
-            _btnSignal.Text = _simulation.IsSignalLost(person.Id) ? "Sinyal aç" : "Sinyal kes";
-            _btnTamper.Text = person.IsTampered ? "Kelepçe onar" : "Kelepçe kes";
         }
 
         // =====================================================================
@@ -280,7 +282,7 @@ namespace ElektronikKelepceTakip.Controls
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"İşlem kaydedilemedi:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                XtraMessageBox.Show($"İşlem kaydedilemedi:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -290,7 +292,7 @@ namespace ElektronikKelepceTakip.Controls
                 return;
 
             string unit = _simulation.GetNeighborUnit(_person.Id);
-            var answer = MessageBox.Show(
+            var answer = XtraMessageBox.Show(
                 $"{_person.FullName} sorumluluk alanımızın dışına çıktı.\n\nTakip {unit} birimine devredilsin mi?",
                 "Takibi devret", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
@@ -322,7 +324,7 @@ namespace ElektronikKelepceTakip.Controls
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Risk değerlendirmesi açılamadı:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                XtraMessageBox.Show($"Risk değerlendirmesi açılamadı:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -399,20 +401,10 @@ namespace ElektronikKelepceTakip.Controls
             return label;
         }
 
-        private Button AddButton(string text, Rectangle bounds, bool primary, Action onClick, float fontSize = 9f)
+        private SimpleButton AddButton(string text, char icon, Rectangle bounds, bool primary, Action onClick)
         {
-            var button = new Button
-            {
-                Text = text,
-                Bounds = bounds,
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                BackColor = primary ? Color.FromArgb(24, 95, 165) : Color.FromArgb(38, 42, 50),
-                ForeColor = Color.White,
-                Font = new Font(primary ? "Segoe UI Semibold" : "Segoe UI", fontSize)
-            };
-            button.FlatAppearance.BorderSize = primary ? 0 : 1;
-            button.FlatAppearance.BorderColor = Color.FromArgb(58, 61, 69);
+            var button = DxTheme.Button(text, icon, primary);
+            button.Bounds = bounds;
             button.Click += (s, e) => onClick();
             Controls.Add(button);
             return button;
@@ -427,7 +419,17 @@ namespace ElektronikKelepceTakip.Controls
 
             using var line = new Pen(AppColors.Border);
             e.Graphics.DrawLine(line, M, 72, Width - M, 72);
-            e.Graphics.DrawLine(line, M, 408, Width - M, 408);
         }
+    }
+
+    // Haritadaki "Demo" menüsünün seçenekleri
+    public enum DemoAction
+    {
+        Approach,       // Mağdura doğru yürüt
+        LeaveArea,      // Sorumluluk alanının dışına yürüt
+        Normal,         // Normal yürüyüşe döndür
+        ToggleSignal,   // Sinyali kes / aç
+        ToggleTamper,   // Kelepçeyi kes / onar
+        Panic           // Mağdur panik butonuna bassın
     }
 }
