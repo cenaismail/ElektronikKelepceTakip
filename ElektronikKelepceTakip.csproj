@@ -6,9 +6,17 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Uygulama simgesi ve sürüm bilgisi (exe'nin özelliklerinde görünür) -->
+    <ApplicationIcon>Assets\ektm.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Elektronik Kelepçe Takip Merkezi</Product>
+    <Company>Fırat Üniversitesi · YMH219 dönem projesi</Company>
   </PropertyGroup>
 	<ItemGroup>
 		<Compile Remove="ElektronikKelepceTakip.Core\**" />
+		<Compile Remove="publish\**" />
+		<None Remove="publish\**" />
+		<None Remove="Setup\Output\**" />
 		<Compile Remove="ElektronikKelepceTakip.Data\**" />
 		<Compile Remove="ElektronikKelepceTakip.Services\**" />
 		<EmbeddedResource Remove="ElektronikKelepceTakip.Core\**" />

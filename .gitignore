@@ -366,3 +366,7 @@ FodyWeavers.xsd
 appsettings.json
 kelepce.db
 Photos/
+
+# Kurulum dosyası (setup.exe) ve yayın klasörü: GitHub Releases'e yüklenir, repoya değil
+Setup/Output/
+publish/
