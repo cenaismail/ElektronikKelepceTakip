@@ -22,6 +22,15 @@ namespace ElektronikKelepceTakip.Helpers
         public const char List = '\uEA37';
         public const char Chart = '\uE9D2';
         public const char Settings = '\uE713';
+        public const char Add = '\uE710';
+        public const char Edit = '\uE70F';
+        public const char Delete = '\uE74D';
+        public const char Download = '\uE896';
+        public const char Refresh = '\uE72C';
+        public const char Bell = '\uEA8F';
+        public const char Sparkle = '\uE945';
+        public const char Close = '\uE8BB';
+        public const char Minimize = '\uE921';
 
         // Windows 11'de "Segoe Fluent Icons", Windows 10'da "Segoe MDL2 Assets" bulunur
         private static readonly string IconFontName =

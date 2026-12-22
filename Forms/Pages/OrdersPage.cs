@@ -1,37 +1,56 @@
-﻿using ElektronikKelepceTakip.Core.Entities;
+using DevExpress.XtraEditors;
+using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Data.Repositories;
 using ElektronikKelepceTakip.Forms.Editors;
+using ElektronikKelepceTakip.Helpers;
 
 namespace ElektronikKelepceTakip.Forms.Pages
 {
     public class OrdersPage : CrudPageBase<ProtectionOrder>
     {
+        private const int EndColumn = 4;
+        private const int StatusColumn = 5;
+        private const int ExpiringDays = 7;   // Bitişine bu kadar gün kalan karar uyarı rengiyle gösterilir
+
         public OrdersPage(Action? onDataChanged) : base(new ProtectionOrderRepository(), onDataChanged) { }
 
         public override string Title => "Tedbir kararları";
+        protected override string NewButtonText => "Yeni karar";
 
-        protected override void DefineColumns(DataGridView grid)
+        protected override IEnumerable<GridColumnDef> DefineColumns() => new GridColumnDef[]
         {
-            AddColumn(grid, "Yükümlü", 190);
-            AddColumn(grid, "Korunan mağdur", 190);
-            AddColumn(grid, "Yaklaşma mesafesi", 150);
-            AddColumn(grid, "Başlangıç", 110);
-            AddColumn(grid, "Bitiş", 110);
-            AddColumn(grid, "Durum", 140);
-        }
-
-        protected override object[] ToRow(ProtectionOrder o) => new object[]
-        {
-            o.MonitoredPerson?.FullName ?? "-",
-            o.Victim?.FullName ?? "-",
-            $"{o.MinDistanceMeters} m",
-            o.StartDate.ToString("dd.MM.yyyy"),
-            o.EndDate.ToString("dd.MM.yyyy"),
-            o.IsActive ? "Geçerli" : DateTime.Today < o.StartDate ? "Henüz başlamadı" : "Süresi doldu"
+            new("Yükümlü", o => o.MonitoredPerson?.FullName ?? "-", 190),
+            new("Korunan mağdur", o => o.Victim?.FullName ?? "-", 190),
+            new("Yaklaşma mesafesi", o => o.MinDistanceMeters, 150, typeof(int), "0 m"),
+            new("Başlangıç", o => o.StartDate, 110, typeof(DateTime), "dd.MM.yyyy"),
+            new("Bitiş", o => o.EndDate, 110, typeof(DateTime), "dd.MM.yyyy"),
+            new("Durum", StatusText, 150)
         };
 
-        protected override bool Matches(ProtectionOrder o, string search) =>
-            Has(o.MonitoredPerson?.FullName, search) || Has(o.Victim?.FullName, search);
+        private static string StatusText(ProtectionOrder o) =>
+            !o.IsActive ? (DateTime.Today < o.StartDate ? "Henüz başlamadı" : "Süresi doldu")
+            : IsExpiring(o) ? $"Geçerli · {(o.EndDate - DateTime.Today).Days} gün kaldı"
+            : "Geçerli";
+
+        private static bool IsExpiring(ProtectionOrder o) =>
+            o.IsActive && (o.EndDate - DateTime.Today).TotalDays <= ExpiringDays;
+
+        // Süresi dolan kırmızı, dolmak üzere olan turuncu: görevli yenilenmesi gereken kararı fark etsin
+        protected override Color? CellColor(ProtectionOrder o, int columnIndex)
+        {
+            if (columnIndex != StatusColumn && columnIndex != EndColumn)
+                return null;
+            if (!o.IsActive)
+                return AppColors.Critical;
+            return IsExpiring(o) ? AppColors.Warning : columnIndex == StatusColumn ? AppColors.Success : null;
+        }
+
+        protected override string Summary(IReadOnlyList<ProtectionOrder> orders)
+        {
+            int active = orders.Count(o => o.IsActive);
+            int expiring = orders.Count(IsExpiring);
+            return $"{orders.Count} karar  ·  {active} geçerli  ·  {expiring} karar {ExpiringDays} gün içinde bitiyor";
+        }
 
         protected override string Describe(ProtectionOrder o) =>
             $"{o.MonitoredPerson?.FullName} → {o.Victim?.FullName} tedbir kararı";
@@ -43,7 +62,7 @@ namespace ElektronikKelepceTakip.Forms.Pages
 
             if (people.Count == 0 || victims.Count == 0)
             {
-                MessageBox.Show("Tedbir kararı eklemek için önce en az bir izlenen kişi ve bir mağdur kaydedin.",
+                XtraMessageBox.Show("Tedbir kararı eklemek için önce en az bir izlenen kişi ve bir mağdur kaydedin.",
                     "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return null;
             }

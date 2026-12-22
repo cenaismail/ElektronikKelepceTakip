@@ -1,4 +1,4 @@
-﻿using ElektronikKelepceTakip.Core.Entities;
+using ElektronikKelepceTakip.Core.Entities;
 using ElektronikKelepceTakip.Data.Repositories;
 using ElektronikKelepceTakip.Forms.Editors;
 
@@ -9,21 +9,17 @@ namespace ElektronikKelepceTakip.Forms.Pages
         public VictimsPage(Action? onDataChanged) : base(new Repository<Victim>(), onDataChanged) { }
 
         public override string Title => "Mağdurlar";
+        protected override string NewButtonText => "Yeni mağdur";
 
-        protected override void DefineColumns(DataGridView grid)
+        protected override IEnumerable<GridColumnDef> DefineColumns() => new GridColumnDef[]
         {
-            AddColumn(grid, "Ad soyad", 220);
-            AddColumn(grid, "Telefon", 160);
-            AddColumn(grid, "Son konum", 200);
-        }
-
-        protected override object[] ToRow(Victim v) => new object[]
-        {
-            v.FullName, v.Phone, $"X {v.X:0} m · Y {v.Y:0} m"
+            new("Ad soyad", v => v.FullName, 220),
+            new("Telefon", v => v.Phone, 160),
+            new("Son konum", v => $"X {v.X:0} m · Y {v.Y:0} m", 200),
+            new("Son sinyal", v => v.LastSignalTime, 160, typeof(DateTime), "dd.MM.yyyy HH:mm")
         };
 
-        protected override bool Matches(Victim v, string search) =>
-            Has(v.FullName, search) || Has(v.Phone, search);
+        protected override string Summary(IReadOnlyList<Victim> victims) => $"{victims.Count} mağdur";
 
         protected override string Describe(Victim v) => v.FullName;
 

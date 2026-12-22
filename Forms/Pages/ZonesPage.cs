@@ -18,29 +18,23 @@ namespace ElektronikKelepceTakip.Forms.Pages
 
         public override string Title => "Yasaklı bölgeler";
 
-        protected override void DefineColumns(DataGridView grid)
-        {
-            AddColumn(grid, "Bölge adı", 220);
-            AddColumn(grid, "Şekil", 110);
-            AddColumn(grid, "Boyut", 160);
-            AddColumn(grid, "Yasak olduğu suç türleri", 300);
-        }
+        protected override string NewButtonText => "Yeni bölge";
 
-        protected override object[] ToRow(RestrictedZone z) => new object[]
+        protected override IEnumerable<GridColumnDef> DefineColumns() => new GridColumnDef[]
         {
-            z.Name,
-            z is CircleZone ? "Daire" : "Dikdörtgen",
-            z switch
+            new("Bölge adı", z => z.Name, 220),
+            new("Şekil", z => z is CircleZone ? "Daire" : "Dikdörtgen", 110),
+            new("Boyut", z => z switch
             {
                 CircleZone c => $"Yarıçap {c.Radius:0} m",
                 RectangleZone r => $"{r.Width:0} × {r.Height:0} m",
                 _ => "-"
-            },
-            string.Join(", ", z.ZoneCrimeRules.Select(r => r.CrimeType?.Name))
+            }, 160),
+            new("Yasak olduğu suç türleri", z => string.Join(", ", z.ZoneCrimeRules.Select(r => r.CrimeType?.Name)), 300)
         };
 
-        protected override bool Matches(RestrictedZone z, string search) =>
-            Has(z.Name, search) || z.ZoneCrimeRules.Any(r => Has(r.CrimeType?.Name, search));
+        protected override string Summary(IReadOnlyList<RestrictedZone> zones) =>
+            $"{zones.Count} bölge  ·  {zones.Count(z => z is CircleZone)} daire  ·  {zones.Count(z => z is RectangleZone)} dikdörtgen";
 
         protected override string Describe(RestrictedZone z) => z.Name;
 
