@@ -1,0 +1,96 @@
+classDiagram
+direction TB
+class IAlarmRule {
+  <<interface>>
+  +Check(person, context) IEnumerable~AlarmCheckResult~
+}
+class VictimProximityRule
+class ZoneRule
+class BoundaryRule
+class BatteryRule
+class SignalLossRule
+class TamperRule
+class AlarmEngine {
+  -List~IAlarmRule~ rules
+  +ActiveAlarms
+  +Evaluate(people, context)
+  +CreateDefault()$ AlarmEngine
+  +event AlarmRaised
+  +event AlarmResolved
+}
+class SimulationService {
+  +People
+  +Victims
+  +ActiveAlarms
+  +Load()
+  +Tick(seconds)
+  +SaveState()
+  +StartApproach(personId, victimId)
+  +TriggerPanicButton(victimId)
+  +TransferPerson(personId)
+  +event AlarmRaised
+  +event Ticked
+}
+class INotificationService {
+  <<interface>>
+  +SendSms(name, phone, message)
+  +event NotificationSent
+}
+class SimulatedSmsService
+class IRiskAssessmentService {
+  <<interface>>
+  +string Name
+  +GenerateAsync(profile) Task~RiskNarrative~
+}
+class GeminiRiskAssessmentService
+class OfflineRiskAssessmentService
+class FallbackRiskAssessmentService {
+  -IRiskAssessmentService primary
+  -IRiskAssessmentService fallback
+}
+class RiskProfileBuilder {
+  +Build(person, order, alarms) RiskProfile
+}
+class IRepository~T~ {
+  <<interface>>
+  +GetAll() List~T~
+  +Add(T)
+  +Update(T)
+  +Delete(id)
+}
+class Repository~T~
+class CrudPageBase~T~ {
+  <<abstract>>
+  #DefineColumns()* IEnumerable
+  #ShowEditor(T)* T
+  #Summary(items) string
+}
+class PageBase {
+  +Title string
+  +OnPageShown()
+}
+class PeoplePage
+class VictimsPage
+class OrdersPage
+class ZonesPage
+IAlarmRule <|.. VictimProximityRule
+IAlarmRule <|.. ZoneRule
+IAlarmRule <|.. BoundaryRule
+IAlarmRule <|.. BatteryRule
+IAlarmRule <|.. SignalLossRule
+IAlarmRule <|.. TamperRule
+AlarmEngine o-- "6" IAlarmRule
+SimulationService --> AlarmEngine
+SimulationService --> INotificationService
+INotificationService <|.. SimulatedSmsService
+IRiskAssessmentService <|.. GeminiRiskAssessmentService
+IRiskAssessmentService <|.. OfflineRiskAssessmentService
+IRiskAssessmentService <|.. FallbackRiskAssessmentService
+FallbackRiskAssessmentService o-- IRiskAssessmentService : sarar
+IRepository~T~ <|.. Repository~T~
+PageBase <|-- CrudPageBase~T~
+CrudPageBase~T~ --> IRepository~T~
+CrudPageBase~T~ <|-- PeoplePage
+CrudPageBase~T~ <|-- VictimsPage
+CrudPageBase~T~ <|-- OrdersPage
+CrudPageBase~T~ <|-- ZonesPage

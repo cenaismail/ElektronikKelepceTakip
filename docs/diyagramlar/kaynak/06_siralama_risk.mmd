@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  actor G as Görevli
+  participant Card as PersonCard
+  participant B as RiskProfileBuilder
+  participant F as FallbackRiskAssessmentService
+  participant Gem as GeminiRiskAssessmentService
+  participant API as Google Gemini API
+  participant Ofl as OfflineRiskAssessmentService
+  G->>Card: "Risk değerlendirmesi"
+  Card->>B: Build(kişi, tedbir, aktif alarmlar)
+  B-->>Card: RiskProfile (puan, etkenler, baş harfler)
+  Card->>F: GenerateAsync(profile)
+  F->>Gem: GenerateAsync(profile)
+  Gem->>API: POST generateContent (gemini-3.8-flash)
+  alt Cevap geldi
+    API-->>Gem: Yorum metni
+    Gem-->>F: RiskNarrative
+  else 503 / 429 yoğunluk
+    API-->>Gem: Hata
+    Gem->>API: 3 sn sonra tekrar, sonra gemini-3.5-flash-lite
+    API-->>Gem: Yorum metni
+    Gem-->>F: RiskNarrative
+  else İnternet yok / kalıcı hata
+    Gem-->>F: Hata
+    F->>Ofl: GenerateAsync(profile)
+    Ofl-->>F: Kural tabanlı yorum
+  end
+  F-->>Card: RiskNarrative (+ kaynak)
+  Card-->>G: Puan, etkenler ve yorum

@@ -1,0 +1,30 @@
+flowchart TD
+  start([Başla]) --> tick[Simülasyon tıkı: 500 ms]
+  tick --> move[Aktif kişilerin konumunu, pilini ve sinyalini güncelle]
+  move --> rules[Alarm motoru 6 kuralı her kişi için çalıştırır]
+  rules --> cond{Kural tetiklendi mi?}
+  cond -- Hayır --> closeq{Bu durum için açık alarm var mı?}
+  closeq -- Evet --> close[Alarmı kapat, bitiş zamanını yaz]
+  closeq -- Hayır --> waitn
+  close --> waitn
+  cond -- Evet --> open{Aynı alarm zaten açık mı?}
+  open -- Evet --> upd[Seviyeyi güncelle, tekrar bildirme]
+  open -- Hayır --> newa[Yeni alarm aç ve veritabanına kaydet]
+  newa --> sev{Seviye}
+  sev -- Bilgi --> show[Haritada ve alarm listesinde göster]
+  sev -- Uyarı / Kritik --> notify[Sesli bildirim + mağdura otomatik SMS]
+  notify --> show
+  upd --> show
+  show --> officer{Görevli müdahale etti mi?}
+  officer -- Evet --> act[Ekip yönlendir / ara / ikaz et / devret]
+  act --> log[İşlemi görevli ve saatle kaydet]
+  log --> waitn
+  officer -- Hayır --> waitn
+  waitn{Simülasyon sürüyor mu?}
+  waitn -- Evet --> tick
+  waitn -- Hayır --> save[Konumları kaydet]
+  save --> stop([Bitir])
+  classDef term fill:#e8eef5,stroke:#185fa5,color:#0c447c
+  classDef alert fill:#fcebeb,stroke:#a32d2d,color:#791f1f
+  class start,stop term
+  class notify,newa alert

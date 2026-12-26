@@ -1,0 +1,96 @@
+classDiagram
+direction TB
+class IEntity {
+  <<interface>>
+  +int Id
+}
+class MonitoredPerson {
+  +string FirstName
+  +string LastName
+  +string TcNo «doğrulamalı»
+  +string Phone
+  +int BatteryLevel «0-100»
+  +float X
+  +float Y
+  +DateTime LastSignalTime
+  +bool IsTampered
+  +MonitoringStatus Status
+  +LegalBasis LegalBasis
+  +string FullName
+}
+class Victim {
+  +string FirstName
+  +string LastName
+  +string Phone
+  +float X
+  +float Y
+}
+class ProtectionOrder {
+  +int MinDistanceMeters «pozitif»
+  +DateTime StartDate
+  +DateTime EndDate
+  +bool IsActive
+}
+class CrimeType {
+  +string Name
+  +string Description
+}
+class RestrictedZone {
+  <<abstract>>
+  +string Name
+  +DistanceFrom(x, y)* float
+  +Contains(x, y) bool
+}
+class CircleZone {
+  +float CenterX
+  +float CenterY
+  +float Radius
+  +DistanceFrom(x, y) float
+}
+class RectangleZone {
+  +float Left
+  +float Top
+  +float Width
+  +float Height
+  +DistanceFrom(x, y) float
+}
+class ZoneCrimeRule
+class Officer {
+  +string BadgeNumber
+  +string Rank
+  +string PasswordHash
+  +int FailedLoginCount
+  +DateTime? LockoutEnd
+  +bool IsLockedOut
+}
+class Alarm {
+  +AlarmType Type
+  +AlarmSeverity Severity
+  +string Message
+  +DateTime StartTime
+  +DateTime? EndTime
+  +bool IsActive
+}
+class LogEntry {
+  +LogType Type
+  +DateTime Timestamp
+  +string Note
+}
+IEntity <|.. MonitoredPerson
+IEntity <|.. Victim
+IEntity <|.. ProtectionOrder
+IEntity <|.. CrimeType
+IEntity <|.. RestrictedZone
+RestrictedZone <|-- CircleZone
+RestrictedZone <|-- RectangleZone
+CrimeType "1" --> "*" MonitoredPerson : suç türü
+MonitoredPerson "1" --> "*" ProtectionOrder : yükümlü
+Victim "1" --> "*" ProtectionOrder : korunan
+RestrictedZone "1" --> "*" ZoneCrimeRule
+CrimeType "1" --> "*" ZoneCrimeRule
+MonitoredPerson "1" --> "*" Alarm
+Victim "0..1" --> "*" Alarm
+RestrictedZone "0..1" --> "*" Alarm
+Officer "0..1" --> "*" LogEntry : işlemi yapan
+MonitoredPerson "0..1" --> "*" LogEntry
+Alarm "0..1" --> "*" LogEntry

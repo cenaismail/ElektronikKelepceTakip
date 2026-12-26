@@ -1,0 +1,97 @@
+erDiagram
+  CrimeTypes ||--o{ MonitoredPersons : "suç türü"
+  MonitoredPersons ||--o{ ProtectionOrders : "yükümlü"
+  Victims ||--o{ ProtectionOrders : "korunan"
+  RestrictedZones ||--o{ ZoneCrimeRules : "kural"
+  CrimeTypes ||--o{ ZoneCrimeRules : "kural"
+  MonitoredPersons ||--o{ Alarms : "üretir"
+  Victims |o--o{ Alarms : "ilgili"
+  RestrictedZones |o--o{ Alarms : "ilgili"
+  Officers |o--o{ LogEntries : "yapan"
+  MonitoredPersons |o--o{ LogEntries : "hakkında"
+  Alarms |o--o{ LogEntries : "müdahale"
+  CrimeTypes {
+    int Id PK
+    string Name
+    string Description
+  }
+  MonitoredPersons {
+    int Id PK
+    string FirstName
+    string LastName
+    string TcNo UK
+    string Phone
+    string PhotoPath
+    int BatteryLevel
+    float X
+    float Y
+    datetime LastSignalTime
+    bool IsTampered
+    int Status
+    int LegalBasis
+    int CrimeTypeId FK
+  }
+  Victims {
+    int Id PK
+    string FirstName
+    string LastName
+    string Phone
+    float X
+    float Y
+    datetime LastSignalTime
+  }
+  ProtectionOrders {
+    int Id PK
+    int MonitoredPersonId FK
+    int VictimId FK
+    int MinDistanceMeters
+    datetime StartDate
+    datetime EndDate
+  }
+  RestrictedZones {
+    int Id PK
+    string Name
+    string ZoneType "Circle / Rectangle"
+    float CenterX "daire"
+    float CenterY "daire"
+    float Radius "daire"
+    float Left "dikdörtgen"
+    float Top "dikdörtgen"
+    float Width "dikdörtgen"
+    float Height "dikdörtgen"
+  }
+  ZoneCrimeRules {
+    int Id PK
+    int RestrictedZoneId FK
+    int CrimeTypeId FK
+  }
+  Officers {
+    int Id PK
+    string BadgeNumber UK
+    string FirstName
+    string LastName
+    string Rank
+    string PasswordHash
+    int FailedLoginCount
+    datetime LockoutEnd
+  }
+  Alarms {
+    int Id PK
+    int Type
+    int Severity
+    string Message
+    datetime StartTime
+    datetime EndTime
+    int MonitoredPersonId FK
+    int VictimId FK
+    int RestrictedZoneId FK
+  }
+  LogEntries {
+    int Id PK
+    int Type
+    datetime Timestamp
+    string Note
+    int OfficerId FK
+    int MonitoredPersonId FK
+    int AlarmId FK
+  }

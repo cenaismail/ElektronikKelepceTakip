@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant Sim as SimulationService
+  participant Eng as AlarmEngine
+  participant Rule as VictimProximityRule
+  participant DB as AppDbContext
+  participant Sms as SimulatedSmsService
+  participant UI as LiveMapPage / MainForm
+  actor G as Görevli
+  Sim->>Sim: Tick(): Kemal Aksoy mağdura yaklaşır
+  Sim->>Eng: Evaluate(people, context)
+  Eng->>Rule: Check(person, context)
+  Rule-->>Eng: Mağdur mesafe ihlali (Kritik)
+  Eng->>Eng: Aynı alarm açık mı? Hayır
+  Eng->>DB: Alarm kaydet
+  Eng-->>Sim: AlarmRaised olayı
+  Sim->>Sms: SendSms(mağdur, telefon, "ACİL: ...")
+  Sim-->>UI: AlarmRaised olayı
+  UI->>UI: Bildirim, ses, alarm listesi, menü sayacı
+  UI-->>G: Kritik alarm gösterilir
+  G->>UI: "Ekip yönlendir"
+  UI->>DB: LogEntry (TeamDispatched, görevli, saat)
+  UI-->>G: "Kayıt altına alındı"
+  Note over Sim,Eng: Kişi uzaklaşınca kural tetiklenmez,<br/>alarm motoru alarmı kapatır (AlarmResolved)

@@ -1,0 +1,45 @@
+digraph UC {
+  rankdir=LR; newrank=true; splines=true; nodesep=0.22; ranksep=1.6; ordering=out; pad=0.3;
+  node [fontname="DejaVu Sans", fontsize=13];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#555555", arrowhead=none];
+
+  officer [shape=none, label=<<table border="0" cellborder="0"><tr><td><font point-size="34">🧍</font></td></tr><tr><td><b>Görevli</b></td></tr></table>>];
+  device  [shape=none, label=<<table border="0" cellborder="0"><tr><td><font point-size="34">⌚</font></td></tr><tr><td><b>Elektronik kelepçe</b><br/>(simülasyon)</td></tr></table>>];
+  victim  [shape=none, label=<<table border="0" cellborder="0"><tr><td><font point-size="34">🧍</font></td></tr><tr><td><b>Mağdur</b></td></tr></table>>];
+  gemini  [shape=none, label=<<table border="0" cellborder="0"><tr><td><font point-size="28">✦</font></td></tr><tr><td><b>Google Gemini</b><br/>(dış sistem)</td></tr></table>>];
+
+  subgraph cluster_sys {
+    label=<<b>Elektronik Kelepçe Takip Merkezi</b>>; labeljust=c; fontsize=15; fontname="DejaVu Sans";
+    style=rounded; color="#185fa5"; penwidth=1.5; bgcolor="#f6f9fc";
+    node [shape=ellipse, style=filled, fillcolor="#e8eef5", color="#185fa5", width=2.9];
+    uc1 [label="Sisteme giriş yap"];
+    uc2 [label="Canlı haritayı izle"];
+    uc3 [label="Kişi kartını görüntüle"];
+    uc4 [label="Ekip yönlendir"];
+    uc5 [label="Mağduru / kişiyi ara, ikaz et"];
+    uc6 [label="Takibi komşu birime devret"];
+    uc7 [label="Risk değerlendirmesi iste"];
+    uc8 [label="Kişi, mağdur, tedbir,\nbölge yönet"];
+    uc9 [label="Kayıtları incele,\nExcel'e aktar"];
+    uc10 [label="PDF rapor oluştur"];
+    uc11 [label="Konum, pil ve\nsinyal gönder", fillcolor="#fdf3e3", color="#ba7517"];
+    uc14 [label="Panik butonuna bas", fillcolor="#fdf3e3", color="#ba7517"];
+    uc12 [label="Alarm üret", fillcolor="#fcebeb", color="#a32d2d"];
+    uc13 [label="Otomatik uyarı\nSMS'i al", fillcolor="#fdf3e3", color="#ba7517"];
+  }
+
+  officer -> {uc1 uc2 uc3 uc4 uc5 uc6 uc7 uc8 uc9 uc10};
+  uc11 -> device [dir=back, arrowtail=none];
+  uc14 -> victim; uc13 -> victim;
+  uc7 -> gemini;
+
+  edge [style=dashed, arrowhead=vee, fontcolor="#333333", constraint=false];
+  uc11 -> uc12 [label="«include»"];
+  uc14 -> uc12 [label="«include»"];
+  uc12 -> uc13 [label="«include»"];
+  uc4 -> uc3 [label="«extend»"];
+
+  {rank=min; officer}
+  {rank=same; uc1; uc2; uc3; uc4; uc5; uc6; uc7; uc8; uc9; uc10; uc11; uc12; uc13; uc14}
+  {rank=max; device; victim; gemini}
+}
